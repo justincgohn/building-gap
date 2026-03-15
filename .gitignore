@@ -1,0 +1,10 @@
+# Raw data downloads (large)
+data/raw/
+data/processed/
+
+# OS
+.DS_Store
+
+# Python
+__pycache__/
+*.pyc
