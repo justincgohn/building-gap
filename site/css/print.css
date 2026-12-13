@@ -270,6 +270,43 @@ details:not([open]) > :not(summary) {
   display: none !important;
 }
 
+/* The methodology page in print: the text runs the full page width, a
+   little smaller and tighter, so it fits in fewer pages. */
+.prose {
+  max-width: none;
+  font-size: 10pt;
+  line-height: 1.42;
+}
+
+.prose p,
+.prose li {
+  orphans: 3;
+  widows: 3;
+}
+
+.prose p {
+  margin-bottom: 6pt;
+}
+
+.prose li {
+  margin-bottom: 2pt;
+}
+
+.prose h2 {
+  margin: 14pt 0 6pt;
+  padding-top: 4pt;
+  font-size: 14pt;
+}
+
+.prose h3 {
+  margin: 10pt 0 4pt;
+  font-size: 11.5pt;
+}
+
+.prose .data-table {
+  font-size: 9pt;
+}
+
 .data-table,
 .source-item,
 blockquote {
@@ -288,5 +325,5 @@ blockquote {
 .chart-box svg {
   width: 100%;
   height: auto;
-  max-height: 3.3in;
+  max-height: 2.6in;
 }
