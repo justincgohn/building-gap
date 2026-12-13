@@ -43,14 +43,14 @@ test("sourceLine works on the real meta.json", () => {
 test("line cites a county, a metro and the nation", () => {
   assert.equal(
     cite.line({ key: "48453", name: "Travis County, TX", end: 2024, view: "gap" }),
-    "The Building Gap: Travis County, TX, the five years through 2024. By Justin C Gohn CRE MAI. https://justincgohn.github.io/building-gap/?place=48453&end=2024&view=gap",
+    "The Building Gap: Travis County, TX, the five years through 2024. By Justin C Gohn CRE MAI. https://justincgohn.github.io/building-gap/?place=48453&end=2024",
   );
   assert.equal(
     cite.line({ key: "m12420", name: "Austin-Round Rock-San Marcos, TX", end: 2023, view: "rate" }),
-    "The Building Gap: Austin-Round Rock-San Marcos, TX, the five years through 2023, permits per 1,000 residents. By Justin C Gohn CRE MAI. https://justincgohn.github.io/building-gap/?metro=12420&end=2023&view=rate",
+    "The Building Gap: Austin-Round Rock-San Marcos, TX, the five years through 2023, permits per 1,000 residents. By Justin C Gohn CRE MAI. https://justincgohn.github.io/building-gap/?place=m12420&end=2023&view=rate",
   );
   assert.equal(
     cite.line({ key: "us", name: "United States", end: 2024, view: "gap" }),
-    "The Building Gap: United States, the five years through 2024. By Justin C Gohn CRE MAI. https://justincgohn.github.io/building-gap/?end=2024&view=gap",
+    "The Building Gap: United States, the five years through 2024. By Justin C Gohn CRE MAI. https://justincgohn.github.io/building-gap/?end=2024",
   );
 });

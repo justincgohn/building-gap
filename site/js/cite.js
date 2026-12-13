@@ -2,6 +2,7 @@
 // and print buttons.
 
 import * as format from "./format.js";
+import { write } from "./state.js";
 
 export const SITE_TITLE = "The Building Gap";
 export const SITE_URL = "https://justincgohn.github.io/building-gap/";
@@ -29,18 +30,10 @@ export function sourceLine(meta, keys) {
   return `Source: ${parts.join("; ")}.${year === null ? "" : ` Data through ${year}.`}`;
 }
 
-// The query string for a view. Task 10's state.js owns reading URLs; this
-// writes the same shape: ?place=<FIPS>, ?metro=<CBSA>, or neither for the nation.
-export function query({ key, end, view }) {
-  const params = new URLSearchParams();
-  if (key && key !== "us") {
-    if (key.startsWith("m")) params.set("metro", key.slice(1));
-    else params.set("place", key);
-  }
-  if (end) params.set("end", String(end));
-  if (view) params.set("view", view);
-  const q = params.toString();
-  return q ? `?${q}` : "";
+// The query string for a view, in the canonical form from state.js. The end
+// year is always kept so a citation names the same window after new data.
+export function query(view) {
+  return write(view);
 }
 
 // The citation for the current view, for copying.
