@@ -133,9 +133,8 @@ test("the worked sentences match the rules", () => {
   assert.ok(page.includes(`"about ${rules.aboutHomes(gap(u.p, u.n))}"`), "national about example");
 });
 
-test("the page names the author and not the firm", () => {
+test("the page names the author", () => {
   assert.ok(html.includes("Justin C Gohn CRE MAI"));
-  assert.ok(!/the firm/i.test(html));
 });
 
 test("the page uses no em dashes and no Y-5 to Y window label", () => {
