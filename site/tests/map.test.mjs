@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { fillFor, rateLabels, gapLabels, valueFor, hoverText, scalePosition, sliderRange } from "../js/map.js";
+import { fillFor, rateLabels, gapLabels, valueFor, hoverText, scalePosition, sliderRange, classSummary } from "../js/map.js";
 
 const CUTS = [-20, -5, 5, 20];
 const BREAKS = [2, 7, 14, 25];
@@ -126,4 +126,15 @@ test("scalePosition places a value on five equal class boxes", () => {
 
 test("sliderRange runs 2005 to the latest end year", () => {
   assert.deepEqual(sliderRange({ end_years: [2005, 2006, 2025] }), { min: 2005, max: 2025 });
+});
+
+test("classSummary reads plainly in both views", () => {
+  assert.equal(
+    classSummary([312, 646, 687, 608, 629], "rate", BREAKS),
+    "312 under 2 per 1,000, 646 at 2 to 7, 687 at 7 to 14, 608 at 14 to 25, 629 at 25 and up",
+  );
+  assert.equal(
+    classSummary([108, 291, 656, 1421, 666], "gap", [-20, -5, 5, 20]),
+    "108 well behind, 291 behind, 656 about even, 1,421 ahead, 666 well ahead",
+  );
 });

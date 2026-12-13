@@ -89,6 +89,16 @@ export function scalePosition(value, breaks) {
 }
 
 // Slider limits: 2005 to the latest window end year in meta.
+// Plain words for the svg's aria-label: how many counties fall in each class.
+export function classSummary(counts, view, cuts) {
+  if (view === "rate") {
+    return rateLabels(cuts)
+      .map((n, i) => (i === 0 ? `${count(counts[i])} ${n.toLowerCase()} per 1,000` : `${count(counts[i])} at ${n}`))
+      .join(", ");
+  }
+  return CLASS_LABELS.map((n, i) => `${count(counts[i])} ${n.toLowerCase()}`).join(", ");
+}
+
 export function sliderRange(meta) {
   const ends = meta.end_years;
   return { min: Math.max(FIRST_END, ends[0]), max: ends[ends.length - 1] };
@@ -275,7 +285,8 @@ export function createMap(el, opts) {
       .attr("y2", size)
       .attr("stroke-width", 1.1 * u);
   }
-  if (typeof ResizeObserver === "function") new ResizeObserver(updateHatch).observe(box);
+  const resizer = typeof ResizeObserver === "function" ? new ResizeObserver(updateHatch) : null;
+  if (resizer) resizer.observe(box);
 
   // ---------- Fill ----------
   const nation = () => windowFor(windows, "us", year);
@@ -293,11 +304,9 @@ export function createMap(el, opts) {
       else counts[Number(fill.slice(-1))] += 1;
     });
 
-    const names = view === "rate" ? rateLabels(cuts) : CLASS_LABELS;
-    const parts = names.map((n, i) => `${count(counts[i])} ${view === "rate" ? `at ${n}` : n.toLowerCase()}`);
     svg.attr(
       "aria-label",
-      `Map of ${count(counties.length)} counties, ${windowLabel(year)}. ${parts.join(", ")}. ${count(na)} not available.`,
+      `Map of ${count(counties.length)} counties, ${windowLabel(year)}. ${classSummary(counts, view, cuts)}. ${count(na)} not available.`,
     );
 
     yearOut.textContent = String(year);
@@ -388,14 +397,21 @@ export function createMap(el, opts) {
     if (opts.onHover) opts.onHover(null);
   }
 
+  // Mouse and pen show the label on hover. Touch fires pointerenter just
+  // before pointerdown, so touch is handled in pointerdown alone: a tap opens
+  // the label and a second tap on the same county closes it.
   countyPaths
-    .on("pointerenter", enter)
+    .on("pointerenter", (event, f) => {
+      if (event.pointerType !== "touch") enter(event, f);
+    })
     .on("pointermove", (event, f) => {
       lastPoint = pointIn(event);
       if (hovered === f) showLabel(f, lastPoint);
     })
     .on("pointerdown", (event, f) => {
-      if (event.pointerType !== "mouse") enter(event, f);
+      if (event.pointerType !== "touch") return;
+      if (hovered === f && !label.hidden) leave();
+      else enter(event, f);
     })
     .on("pointerleave", (event) => {
       if (event.pointerType === "mouse") leave();
@@ -406,11 +422,23 @@ export function createMap(el, opts) {
   box.addEventListener("pointerleave", (event) => {
     if (event.pointerType === "mouse") leave();
   });
+  // A tap anywhere outside a county closes the label.
+  const tapOutside = (event) => {
+    if (event.pointerType !== "touch") return;
+    if (!(event.target instanceof Element) || !event.target.closest(".map-county")) leave();
+  };
+  document.addEventListener("pointerdown", tapOutside);
+  // A touch that turns into a page scroll or a pinch is cancelled: close the label.
+  box.addEventListener("pointercancel", (event) => {
+    if (event.pointerType === "touch") leave();
+  });
 
   // ---------- Zoom ----------
-  // Buttons and pinch only. The scroll wheel and double click are left to the
-  // page. One finger pans only when zoomed in, so the page still scrolls on a
-  // phone at full view.
+  // Buttons and pinch only. The scroll wheel, double click and double tap are
+  // left to the page. Every touchstart reaches d3-zoom, because a pinch starts
+  // as two separate touchstarts and d3 must see the first finger. At full view
+  // a one-finger touchmove is stopped before d3 sees it, so d3 never cancels
+  // it and the page scrolls (CSS touch-action is pan-x pan-y there).
   const zoom = d3
     .zoom()
     .scaleExtent([1, MAX_ZOOM])
@@ -424,16 +452,23 @@ export function createMap(el, opts) {
     ])
     .filter((event) => {
       if (event.type === "wheel" || event.type === "dblclick") return false;
-      if (event.type === "touchstart") return event.touches.length > 1 || zoomK > 1;
       return !event.ctrlKey && !event.button;
     })
     .on("zoom", (event) => {
       zoomK = event.transform.k;
       g.attr("transform", event.transform);
+      if (event.sourceEvent && event.sourceEvent.type === "touchmove") leave();
       box.classList.toggle("is-zoomed", zoomK > 1);
       updateHatch();
     });
-  svg.call(zoom);
+  svg.call(zoom).on("dblclick.zoom", null);
+  box.addEventListener(
+    "touchmove",
+    (event) => {
+      if (zoomK <= 1 && event.touches.length < 2) event.stopPropagation();
+    },
+    { capture: true, passive: true },
+  );
 
   const zoomBy = (factor) => svg.transition().duration(motionMs()).call(zoom.scaleBy, factor);
   zoomIn.addEventListener("click", () => zoomBy(1.6));
@@ -519,5 +554,12 @@ export function createMap(el, opts) {
 
   setView("gap");
   updateHatch();
-  return { setYear, setView, highlight, outlineMetro };
+  // Stops play and removes the observers and listeners that outlive el.
+  function destroy() {
+    stop();
+    if (resizer) resizer.disconnect();
+    document.removeEventListener("pointerdown", tapOutside);
+  }
+
+  return { setYear, setView, highlight, outlineMetro, destroy };
 }

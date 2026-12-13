@@ -1139,14 +1139,7 @@ svg text {
   cursor: pointer;
 }
 
-.map-zoom-button + @media (max-width: 47.99rem) {
-  .map-zoom {
-    position: static;
-    margin: var(--space-2) 0 0 auto;
-  }
-}
-
-.map-zoom-button {
+.map-zoom-button + .map-zoom-button {
   border-left: 1px solid var(--ink);
 }
 
