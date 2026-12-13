@@ -1,7 +1,3 @@
-# Raw data downloads (large)
-data/raw/
-data/processed/
-
 # OS
 .DS_Store
 
@@ -21,7 +17,7 @@ token*.json
 secrets.toml
 service-account*.json
 
-# Effective Date kit
+# Python tooling
 .venv/
 .pytest_cache/
 site/data/v/.*.tmp/
