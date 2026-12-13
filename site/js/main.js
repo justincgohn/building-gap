@@ -23,7 +23,7 @@ async function start() {
     const [{ meta, places, windows }, topo] = await Promise.all([data.load(), data.shapes()]);
     const through = meta.data_through || {};
     $("data-date").textContent =
-      `Data generated ${format.longDate(meta.generated)}. Permits and population through ${through.bps}.`;
+      `Data generated ${format.longDate(meta.generated)}. Permits through ${through.bps}. Population through ${through.popest}. Household size through ${through.acs}.`;
     const initial = state.read(location, meta, places);
     let end = initial.end;
     let view = initial.view;
@@ -133,6 +133,9 @@ async function start() {
 
     function renderWindow() {
       $("lede").textContent = rules.nationalLede({ ...data.windowFor(windows, "us", end), end, cuts: meta.classes.gap });
+      const note = rules.householdSizeNote({ end, acs: (meta.data_through || {}).acs });
+      $("window-note").textContent = note;
+      $("window-note").hidden = !note;
       landing.render($("lists"), { windows, places, meta, end, onSelect: select });
       if (selected) detail.render(detailEl, selected, detailContext());
       updateCite();
@@ -143,6 +146,8 @@ async function start() {
       windows,
       meta,
       places,
+      year: end,
+      defaultYear: state.defaultEnd(meta),
       viewButtons: { gap: $("view-gap"), rate: $("view-rate") },
       titleEl: $("map-title"),
       onSelect: (k) => select(k),
@@ -163,8 +168,7 @@ async function start() {
 
     // The address on load. Old and bad links become the canonical form.
     if (view !== "gap") map.setView(view);
-    if (end !== meta.end_years[meta.end_years.length - 1]) map.setYear(end);
-    const canonical = state.write(initial, meta);
+    const canonical = state.canonical(location, meta, places);
     const oldHash = location.hash.startsWith("#fips=");
     if (canonical !== location.search || oldHash) {
       history.replaceState(null, "", location.pathname + canonical + (oldHash ? "" : location.hash));
@@ -179,7 +183,7 @@ async function start() {
     renderWindow();
     if (initial.key) select(initial.key, { history: "none", focus: false });
     addEventListener("popstate", applyAddress);
-    cite.fillSourceLine($("map-source"), meta, ["bps", "popest", "acs", "decennial"]);
+    cite.fillSourceLine($("map-source"), meta, ["bps", "popest", "acs", "decennial", "shapes"]);
     cite.mount({ textEl: $("cite-text"), copyButton: $("cite-copy"), printButton: $("print"), statusEl: $("cite-status") });
     status.textContent = "";
   } catch (err) {

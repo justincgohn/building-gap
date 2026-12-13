@@ -86,6 +86,14 @@ export function nationalLede({ p, n, pop, end, cuts }) {
   return parts.join(" ");
 }
 
+// The note for a window whose end year uses a carried-forward household size.
+// acs is meta.data_through.acs, the last year with a real ACS household size.
+// Empty when the end year has its own.
+export function householdSizeNote({ end, acs }) {
+  if (!isNum(end) || !isNum(acs) || end <= acs) return "";
+  return `${end} uses the ${acs} household size. The ${end - 4} to ${end} Census survey is not out yet.`;
+}
+
 // ---------- Place detail ----------
 
 // "Figures for X are not available for <window>." plus why, when known.

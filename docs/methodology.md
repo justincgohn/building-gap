@@ -29,7 +29,7 @@ Decision 0001 gives the reasons. `docs/data-dictionary.md` has the field definit
 
 ## Window
 
-Five permit years, named "the five years through Y" or "Y-4 to Y" (for example 2020 to 2024). Never "Y-5 to Y". The first window ends in 2005 and the last in the latest year with permits and population.
+Five permit years, named "the five years through Y" or "Y-4 to Y" (for example 2020 to 2024). Never "Y-5 to Y". The first window ends in 2005 and the last in the latest year with permits and population. The main page opens on the window ending in the last year with a published ACS household size (`data_through.acs` in `meta.json`, now 2024). The window ending 2025 stays on the slider, uses the 2024 household size, and shows a note saying so.
 
 Permits are calendar years. Population is July 1, so the window ending 2024 uses population from July 1, 2019 to July 1, 2024. The population span runs half a year ahead of the permit span. Household size for year Y is the ACS five-year estimate labeled Y, an average over the surveys of Y-4 through Y, not a July 1 figure. Decision 0002.
 

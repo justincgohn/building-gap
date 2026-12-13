@@ -14,6 +14,7 @@ import {
   rankFigure,
   ratioFigure,
   membersTitle,
+  householdSizeNote,
 } from "../js/rules.js";
 
 // Cut points that make a gap of -2.1 per 1,000 "Behind" and +3 "Ahead".
@@ -329,4 +330,14 @@ test("rankFigure writes the rank with separators", () => {
   assert.equal(rankFigure({ rank: 1447, of: 3142 }), "1,447th of 3,142");
   assert.equal(rankFigure({ rank: 1, of: 387 }), "1st of 387");
   assert.equal(rankFigure({ rank: 112, of: 387 }), "112th of 387");
+});
+
+test("householdSizeNote shows only for an end year past the last ACS year", () => {
+  assert.equal(
+    householdSizeNote({ end: 2025, acs: 2024 }),
+    "2025 uses the 2024 household size. The 2021 to 2025 Census survey is not out yet.",
+  );
+  assert.equal(householdSizeNote({ end: 2024, acs: 2024 }), "");
+  assert.equal(householdSizeNote({ end: 2019, acs: 2024 }), "");
+  assert.equal(householdSizeNote({ end: 2025, acs: undefined }), "");
 });

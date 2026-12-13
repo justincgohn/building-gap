@@ -248,7 +248,7 @@ export function render(el, { windows, places, meta, end, onSelect }) {
   tableHost.replaceChildren(fullTable(tableHost, rows, onSelect));
   details.append(
     summary,
-    h("p", { class: "dek", text: `Every metro, ${format.windowLabel(end)}. Small numbers marks a metro whose homes needed is under 100.` }),
+    h("p", { class: "dek", text: `Every metro, ${format.windowLabel(end)}. Small numbers marks a metro with fewer than 10,000 residents, or whose homes needed is under 100 either way.` }),
     tableHost,
     h("p", { class: "source-line", text: cite.sourceLine(meta, LIST_SOURCES) }),
   );

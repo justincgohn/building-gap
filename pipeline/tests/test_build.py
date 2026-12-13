@@ -1,5 +1,6 @@
 """The build on a tiny synthetic run: contract shapes, national sums, no NaN."""
 
+import dataclasses
 import json
 import math
 
@@ -274,3 +275,12 @@ def test_cli_reports_a_failed_check(monkeypatch, capsys):
     monkeypatch.setattr(build, "run", boom)
     assert cli.main(["build"]) == 1
     assert "class cuts differ" in capsys.readouterr().err
+
+
+def test_meta_names_the_last_acs_year_when_household_size_is_carried_forward():
+    """The site's default window is the latest end year with real ACS household
+    size, read from meta.data_through.acs, so the build must write it even when
+    permits and population run a year past it."""
+    meta = build.assemble(dataclasses.replace(_inputs(), acs_last=2007))["meta"]
+    assert meta["data_through"] == {"bps": 2008, "popest": 2008, "acs": 2007}
+    assert meta["end_years"][-1] == 2008

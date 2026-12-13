@@ -12,6 +12,7 @@ By [Justin C Gohn CRE MAI](https://justingohn.com).
 - Homes needed: the growth in households over the same span. That is population divided by average household size at the end, minus the same at the start.
 - The gap between the two, and the gap per 1,000 residents, on a county map, in a detail view for any county or metro, and in ranked lists of large metros.
 - A second map view of permits per 1,000 residents.
+- The page opens on the five years through 2024, the latest window with a published ACS household size (`data_through.acs` in `site/data/meta.json`). The window through 2025 stays on the slider, with a note that it uses the 2024 household size.
 
 Every number comes from a public Census file and carries a source line. The methodology page, `site/methodology.html`, says how each figure is built and lists every limit. Its source text is `docs/methodology.md`.
 

@@ -12,6 +12,8 @@ export const BYLINE_URL = "https://justingohn.com";
 // "Source: <publisher>, <series>; <series>. Data through <YYYY>."
 // Keys name entries in meta.sources. A publisher is named once for a run of
 // its series. The year is the latest data_through among the keys that have one.
+// When the keys include ACS household size and it ends before that year, the
+// line says so: "Data through 2025 (household size through 2024)."
 export function sourceLine(meta, keys) {
   const sources = (meta && meta.sources) || {};
   const through = (meta && meta.data_through) || {};
@@ -27,7 +29,10 @@ export function sourceLine(meta, keys) {
     if (Number.isFinite(y) && (year === null || y > year)) year = y;
   }
   if (!parts.length) return "";
-  return `Source: ${parts.join("; ")}.${year === null ? "" : ` Data through ${year}.`}`;
+  if (year === null) return `Source: ${parts.join("; ")}.`;
+  const acs = keys.includes("acs") && sources.acs ? through.acs : null;
+  const size = Number.isFinite(acs) && acs < year ? ` (household size through ${acs})` : "";
+  return `Source: ${parts.join("; ")}. Data through ${year}${size}.`;
 }
 
 // The query string for a view, in the canonical form from state.js. The end

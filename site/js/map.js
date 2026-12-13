@@ -141,6 +141,8 @@ let instance = 0;
 //   titleEl                        exhibit title to keep in step with the view
 //   onSelect(key)                  a county was clicked or tapped
 //   onHover(key|null)              the pointer entered or left a county
+//   year, defaultYear              the window drawn first and the default window
+//                                  (both optional; the latest end year if left out)
 //   onYear(y), onView(v)           the reader moved the slider or switched view
 // Returns {setYear, setView, highlight, outlineMetro}.
 export function createMap(el, opts) {
@@ -149,7 +151,11 @@ export function createMap(el, opts) {
   const range = sliderRange(meta);
   const ends = meta.end_years.filter((y) => y >= range.min);
   const id = `bg-map-${++instance}`;
-  let year = range.max;
+  // The window drawn first (opts.year) and the default window (opts.defaultYear),
+  // each the latest end year when left out or not on the slider.
+  const onSlider = (y) => (ends.includes(y) ? y : range.max);
+  const defaultYear = onSlider(opts.defaultYear);
+  let year = onSlider(opts.year ?? defaultYear);
   let view = "gap";
   let timer = null;
 
@@ -509,7 +515,9 @@ export function createMap(el, opts) {
       stop();
       return;
     }
-    if (year >= range.max) {
+    // From the default window or later there is at most a step or two left,
+    // so Play starts over from the first window.
+    if (year >= Math.min(range.max, defaultYear)) {
       year = range.min;
       render();
       if (opts.onYear) opts.onYear(year);

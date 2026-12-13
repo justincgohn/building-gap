@@ -1,6 +1,7 @@
 // The source-line rule: every exhibit that shows a number has a source line
 // beneath it, in the form "Source: U.S. Census Bureau, <series>. Data through
-// <YYYY>." The static page, the two exhibit builders (detail.js, landing.js)
+// <YYYY>.", with "(household size through <YYYY>)" after the year when ACS
+// household size ends earlier than the other data. The static page, the two exhibit builders (detail.js, landing.js)
 // and the live meta.json are checked here. The rendered check, for the
 // nation, a county and a metro, runs in the dev-browser (Task 11 report).
 import { test } from "node:test";
@@ -12,7 +13,7 @@ const SITE = new URL("../", import.meta.url);
 const read = (path) => readFileSync(new URL(path, SITE), "utf8");
 const meta = JSON.parse(read("data/meta.json"));
 
-const FORM = /^Source: U\.S\. Census Bureau, .+\. Data through \d{4}\.$/;
+const FORM = /^Source: U\.S\. Census Bureau, .+\. Data through \d{4}( \(household size through \d{4}\))?\.$/;
 
 // Exhibits that show no data: the citation box.
 const NO_DATA = ["cite-box"];
@@ -94,7 +95,10 @@ test("every source key set in use gives a line in the house form", () => {
     const line = cite.sourceLine(meta, keys);
     assert.match(line, FORM, line);
     const years = keys.map((k) => meta.data_through[k]).filter(Number.isFinite);
-    assert.ok(line.endsWith(`Data through ${Math.max(...years)}.`), line);
+    const latest = Math.max(...years);
+    const acs = meta.data_through.acs;
+    const tail = keys.includes("acs") && acs < latest ? ` (household size through ${acs})` : "";
+    assert.ok(line.endsWith(`Data through ${latest}${tail}.`), line);
   }
 });
 

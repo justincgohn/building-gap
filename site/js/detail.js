@@ -212,6 +212,8 @@ function writeText(state, ctx, f) {
     nodes.push(h("p", { class: "state-note detail-small", text: `Small numbers: ${why}, so a few permits move its figures a lot.` }));
   }
   if (place.note) nodes.push(h("p", { class: "state-note detail-place-note", text: place.note }));
+  const sizeNote = rules.householdSizeNote({ end, acs: (meta.data_through || {}).acs });
+  if (sizeNote) nodes.push(h("p", { class: "state-note detail-size-note", text: sizeNote }));
   return nodes;
 }
 
