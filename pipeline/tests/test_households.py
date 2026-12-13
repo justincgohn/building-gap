@@ -25,12 +25,50 @@ def test_households_carries_earliest_back():
     assert out["09110"][2018] == (2.4, 50)
 
 
-def test_census_year_wins_over_acs():
+def test_2020_takes_the_acs_value_not_the_census_value():
+    acs = {"01001": {2019: (2.7, 20000), 2020: (2.65, 21000), 2021: (2.6, 21500)}}
+    dec = {"01001": {2020: (2.55, 20500)}}
+    out = households.bridge_points(acs, dec)
+    assert out["01001"][2020] == (2.65, 21000)
+    assert out["01001"][2021] == (2.6, 21500)
+
+
+def test_2010_takes_the_acs_value_not_the_census_value():
     acs = {"01001": {2009: (2.7, 20000), 2010: (2.9, 21000), 2011: (2.8, 21500)}}
     dec = {"01001": {2010: (2.6, 20500)}}
-    merged = households.combine_points(acs, dec)
-    assert merged["01001"][2010] == (2.6, 20500)
-    assert merged["01001"][2011] == (2.8, 21500)
+    out = households.bridge_points(acs, dec)
+    assert out["01001"][2010] == (2.9, 21000)
+
+
+def test_2000_point_is_bridged_to_the_acs_level():
+    # Census 2000 size 2.0 times (ACS 2010 size 2.6 / Census 2010 size 2.5).
+    acs = {"01001": {2009: (2.7, 900), 2010: (2.6, 1000)}}
+    dec = {"01001": {2000: (2.0, 800), 2010: (2.5, 1010)}}
+    out = households.bridge_points(acs, dec)
+    assert out["01001"][2000] == (2.08, 800)  # households are not scaled
+    assert out["01001"][2010] == (2.6, 1000)
+
+
+def test_2000_point_is_unscaled_when_a_bridge_value_is_missing():
+    no_acs_2010 = households.bridge_points({"01001": {2011: (2.6, 1000)}},
+                                           {"01001": {2000: (2.0, 800), 2010: (2.5, 1010)}})
+    assert no_acs_2010["01001"][2000] == (2.0, 800)
+    no_census_2010 = households.bridge_points({"01001": {2010: (2.6, 1000)}},
+                                              {"01001": {2000: (2.0, 800)}})
+    assert no_census_2010["01001"][2000] == (2.0, 800)
+
+
+def test_census_point_fills_a_year_with_no_acs_value():
+    out = households.bridge_points({"02063": {2023: (2.4, 300)}}, {"02063": {2020: (2.5, 280)}})
+    assert out["02063"] == {2020: (2.5, 280), 2023: (2.4, 300)}
+
+
+def test_bridged_series_has_no_step_at_2020():
+    acs = {"01001": {y: (round(2.70 - 0.01 * (y - 2009), 6), 1000) for y in range(2009, 2025)}}
+    dec = {"01001": {2000: (2.6, 900), 2010: (2.62, 950), 2020: (2.50, 990)}}
+    out = households.fill(households.bridge_points(acs, dec), range(2000, 2026))
+    steps = [out["01001"][y][0] - out["01001"][y - 1][0] for y in range(2010, 2026)]
+    assert all(-0.0101 < d <= 0 for d in steps)
 
 
 def test_parse_decennial_2000_and_2010():
@@ -112,12 +150,14 @@ def test_read_all_builds_points_and_fills(monkeypatch):
 
     monkeypatch.setattr(households, "get_json", fake_get)
     out = households.read_all(range(2000, 2026), acs_last=2024, ct_weights={})
-    assert out["48453"][2000] == (2.0, 100)
-    assert out["48453"][2010] == (3.0, 200)  # census wins over ACS
-    assert out["48453"][2020] == (2.0, 300)
+    bridged = round(2.0 * 2.5 / 3.0, 6)  # census 2000 times ACS 2010 over census 2010
+    assert out["48453"][2000] == (bridged, 100)
+    assert out["48453"][2010] == (2.5, 250)  # the ACS, not the census
+    assert out["48453"][2020] == (2.5, 250)  # the ACS, not the census
     assert out["48453"][2024] == (2.5, 250)
     assert out["48453"][2025] == (2.5, 250)  # carried forward
-    assert out["48453"][2005][0] == pytest.approx(2.0 + 0.5 * 5 / 9, abs=1e-4)  # 2000 census to 2009 ACS
+    assert out["48453"][2005][0] == pytest.approx(bridged + (2.5 - bridged) * 5 / 9, abs=1e-4)
+    assert out["48453"][2005][1] == round(100 + 150 * 5 / 9)  # households: census 2000 to ACS 2009
 
 
 # The Census API needs a key, so these tables are small hand-made tables in the

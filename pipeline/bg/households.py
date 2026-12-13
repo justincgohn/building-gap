@@ -7,12 +7,23 @@ Source: the Census Data API, https://api.census.gov/data/
         (the 2020 file has no average-size variable; size is H8_001N / H9_001N)
   2009 on, each year  acs/acs5  B25010_001E average household size,
         B11001_001E households. The year in the path is the last year of the
-        five-year span. A Census year replaces the ACS value in 2010 and 2020.
+        five-year span.
 Variable names were checked in each dataset's variables.json.
 
-Between published points the values run in a straight line. After the last
-point the latest values carry forward. Before the first point (a place that
-begins late, such as a Connecticut planning region) the first values carry back.
+One series (decision 0003). The Census and the ACS measure household size at
+different levels, so mixing them made a step at each Census year. From 2009 on
+only the ACS is used. The 2010 and 2020 Census values do not replace it. Before
+2009 there is one bridged point for 2000:
+  size 2000 = Census 2000 size * (ACS 2010 size / Census 2010 size)
+for that place. If any of the three values is missing, the Census 2000 size is
+used as published. Households in 2000 are the Census 2000 count, not scaled.
+A Census point is used for 2010 or 2020 only where the place has no ACS value
+that year.
+
+Between points the values run in a straight line (2000 to 2009 included).
+After the last point the latest values carry forward. Before the first point
+(a place that begins late, such as a Connecticut planning region) the first
+values carry back.
 
 The API now sends a request without a key to a "Missing Key" page. Set
 CENSUS_API_KEY in the environment (a free key, never stored in the repo) and
@@ -122,8 +133,30 @@ def _round(x: float) -> float:
     return round(x, 6)
 
 
+def bridge_points(acs: Points, census: Points) -> Points:
+    """One series from ACS and Census points (decision 0003).
+
+    ACS years are kept. The Census 2000 point is scaled to the ACS level by
+    the place's ACS 2010 / Census 2010 size, or kept as published if either is
+    missing. Census 2010 and 2020 points fill only years with no ACS value.
+    """
+    out: Points = {f: dict(by_year) for f, by_year in acs.items()}
+    for fips, by_year in census.items():
+        mine = out.setdefault(fips, {})
+        for year, (size, homes) in by_year.items():
+            if year in mine:
+                continue
+            if year == 2000:
+                acs_2010 = acs.get(fips, {}).get(2010)
+                census_2010 = by_year.get(2010)
+                if acs_2010 and census_2010 and census_2010[0] > 0:
+                    size = _round(size * acs_2010[0] / census_2010[0])
+            mine[year] = (size, homes)
+    return out
+
+
 def combine_points(acs: Points, census: Points) -> Points:
-    """ACS points overlaid with census points; the census year wins."""
+    """First points overlaid with second points; the second wins."""
     out: Points = {f: dict(by_year) for f, by_year in acs.items()}
     for fips, by_year in census.items():
         out.setdefault(fips, {}).update(by_year)
@@ -189,14 +222,15 @@ def read_all(years: Iterable[int], acs_last: int = 2024, ct_weights: popest.Town
     if ct_weights is None:
         ct_weights = popest.read_towns()
     acs: Points = {}
-    ct_old: Points = {}
+    ct_acs: Points = {}
+    ct_census: Points = {}
     for ay in range(2009, acs_last + 1):
         table = get_json(f"{ay}/acs/acs5", "B25010_001E,B11001_001E", f"census/acs5_{ay}_county.json")
         for fips, point in parse_api(table, year=ay, size="B25010_001E", count="B11001_001E").items():
             acs.setdefault(fips, {})[ay] = point
         for fips, point in parse_api(table, year=ay, size="B25010_001E", count="B11001_001E",
                                      ct_counties=True).items():
-            ct_old.setdefault(fips, {})[ay] = point
+            ct_acs.setdefault(fips, {})[ay] = point
     census: Points = {}
     sources = (
         (2000, "2000/dec/sf1", "P017001,P015001", dict(size="P017001", count="P015001")),
@@ -208,8 +242,7 @@ def read_all(years: Iterable[int], acs_last: int = 2024, ct_weights: popest.Town
         for fips, point in parse_api(table, year=cy, **kw).items():
             census.setdefault(fips, {})[cy] = point
         for fips, point in parse_api(table, year=cy, ct_counties=True, **kw).items():
-            ct_old.setdefault(fips, {})[cy] = point
-    points = combine_points(acs, census)
-    # ct_old was filled in the same order, so a census year already beat the ACS year.
-    ct_points = ct_old
+            ct_census.setdefault(fips, {})[cy] = point
+    points = bridge_points(acs, census)
+    ct_points = bridge_points(ct_acs, ct_census)
     return fill(combine_points(derive_regions(ct_points, ct_weights), points), years)
