@@ -263,7 +263,8 @@ def class_cuts(values: Iterable[float | None]) -> list[int]:
     """Four symmetric whole-number cut points in gap per 1,000 (decision 0001).
 
     Built on the size of the gap, ignoring its sign, because the cuts must be
-    symmetric and the county distribution leans to the ahead side.
+    symmetric and more counties fall in Ahead and Well ahead than in Behind and
+    Well behind (43.1% against 35.1% for the window ending 2024).
       inner = 20th percentile of |gap|, to the nearest whole number
       outer = 70th percentile of |gap|, to the nearest 5 (and above inner)
     So about a fifth of places are About even and about 30% are in the two

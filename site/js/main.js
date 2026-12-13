@@ -108,7 +108,7 @@ async function start() {
     }
 
     function hideLinkNote() {
-      $("link-note").hidden = true;
+      $("link-note").textContent = "";
     }
 
     // Back and Forward: read the address and draw it without a new entry.
@@ -170,9 +170,11 @@ async function start() {
       history.replaceState(null, "", location.pathname + canonical + (oldHash ? "" : location.hash));
     }
     if (initial.badPlace) {
-      const note = $("link-note");
-      note.textContent = "That link names a place we do not have. Showing the United States.";
-      note.hidden = false;
+      // The region is already in the page and empty. Filling it a tick later
+      // lets screen readers announce the change.
+      setTimeout(() => {
+        $("link-note").textContent = "That link names a place we do not have. Showing the United States.";
+      }, 100);
     }
     renderWindow();
     if (initial.key) select(initial.key, { history: "none", focus: false });

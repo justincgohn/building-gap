@@ -1443,16 +1443,13 @@ svg text {
   border-top: 0;
 }
 
-/* A bad link names a place we do not have. Shown once, on that load. */
+/* A bad link names a place we do not have. The status region stays in the
+   page and is empty until then, so the message is announced. */
 .link-note {
   margin: 0;
   font-family: var(--sans);
   font-size: var(--step--1);
   color: var(--ink-muted);
-}
-
-.link-note[hidden] {
-  display: none;
 }
 
 /* ---------- Ranked lists ---------- */

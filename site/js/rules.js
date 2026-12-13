@@ -173,7 +173,6 @@ export function builtTitle({ end, sf, u24, u5, from }) {
   return `The largest share of homes permitted in ${span} ${TYPE_WORDS[top].largest}: ${pct}.`;
 }
 
-// Title of the rank strip.
 // An ordinal with thousands separators: nth(1447) is "1,447th".
 function nth(n) {
   return format.count(n) + format.ordinal(n).replace(/^-?\d+/, "");
@@ -191,6 +190,7 @@ export function ratioFigure(p, n) {
   return r == null ? null : r.toFixed(2);
 }
 
+// Title of the rank strip.
 export function rankTitle({ name, rank, of, kind }) {
   const plural = KIND_PLURAL[kind] || "places";
   return `${name} ranks ${nth(rank)} of ${format.count(of)} ${plural} by gap per 1,000, counting from the furthest ahead.`;
