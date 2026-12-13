@@ -1,0 +1,245 @@
+"""The measure: homes permitted against homes needed, for a five-year window.
+
+For a window ending in year Y (decision 0001, decision 0002):
+  p    homes permitted in permit years Y-4 to Y
+  n    homes needed: population July 1 of Y minus July 1 of Y-5, divided by
+       the average household size for Y, rounded half away from zero
+  gap  p - n
+  gap per 1,000      gap / population(Y) x 1,000
+  ratio              p / n, only when n is 100 or more
+  rate per 1,000     p / population(Y) x 1,000 (the second map view)
+
+None means not available. A window is not available if any input year is
+missing. The browser's site/js/measure.js uses the same formulas, and both are
+tested against shared/measure-cases.json.
+
+Missing input years. A county with no row in a permit file it should be in
+counts as zero permits that year (place_inputs). A permit year before the
+place is on 2023 lines (geography.first_year) is left out, so the windows
+that need it are not available.
+"""
+
+from __future__ import annotations
+
+import math
+from typing import Iterable
+
+from bg import config, geography
+
+CLASS_LABELS = ["Well behind", "Behind", "About even", "Ahead", "Well ahead"]
+
+# Fixed class cut points in gap per 1,000 and rate-view breaks in five-year
+# permits per 1,000. class_cuts() and rate_breaks() gave these from the 2024
+# window's 3,142 available counties on 2026-12-13 (decision 0001).
+GAP_CUTS = [-20, -5, 5, 20]
+RATE_BREAKS = [2, 7, 14, 25]
+
+Year = int
+
+
+def window_years(end: int) -> tuple[int, ...]:
+    """The five permit years of the window ending in `end`."""
+    return tuple(range(end - 4, end + 1))
+
+
+def needed(change: float, size: float) -> int:
+    """Population change / household size, rounded half away from zero."""
+    x = change / size
+    return int(math.copysign(math.floor(abs(x) + 0.5), x))
+
+
+def window(
+    permits: dict[Year, int],
+    pop: dict[Year, int],
+    hh_size: dict[Year, float],
+    end: int,
+) -> tuple[int | None, int | None, int | None]:
+    """(homes permitted, homes needed, population at end) for one window."""
+    years = window_years(end)
+    p = sum(permits[y] for y in years) if all(y in permits for y in years) else None
+    pop_end = pop.get(end)
+    pop_start = pop.get(end - 5)
+    size = hh_size.get(end)
+    if pop_end is None or pop_start is None or not size:
+        n = None
+    else:
+        n = needed(pop_end - pop_start, size)
+    return p, n, pop_end
+
+
+def gap(p: int | None, n: int | None) -> int | None:
+    return None if p is None or n is None else p - n
+
+
+def gap_per_1k(p: int | None, n: int | None, pop: int | None) -> float | None:
+    g = gap(p, n)
+    if g is None or not pop or pop <= 0:
+        return None
+    return g / pop * 1000
+
+
+def ratio(p: int | None, n: int | None) -> float | None:
+    """Homes permitted per home needed, only when homes needed is 100 or more."""
+    if p is None or n is None or n < config.SMALL_NEED:
+        return None
+    return p / n
+
+
+def rate_per_1k(p: int | None, pop: int | None) -> float | None:
+    if p is None or not pop or pop <= 0:
+        return None
+    return p / pop * 1000
+
+
+def is_small(n: int | None, pop: int | None) -> bool | None:
+    """True when the small-number note applies."""
+    if n is None or pop is None:
+        return None
+    return pop < config.SMALL_POP or abs(n) < config.SMALL_NEED
+
+
+def classify(value: float | None, cuts: list[float]) -> int | None:
+    """Class index 0 to 4 (CLASS_LABELS) for a gap per 1,000.
+
+    Symmetric: About even is the closed band [c2, c3]. Behind is [c1, c2) and
+    Ahead is (c3, c4]. Well behind is below c1 and Well ahead above c4.
+    """
+    if value is None:
+        return None
+    c1, c2, c3, c4 = cuts
+    if value < c1:
+        return 0
+    if value < c2:
+        return 1
+    if value <= c3:
+        return 2
+    if value <= c4:
+        return 3
+    return 4
+
+
+def rate_class(value: float | None, breaks: list[float]) -> int | None:
+    """Class index 0 to 4 for a rate per 1,000. Each class includes its lower break."""
+    if value is None:
+        return None
+    return sum(1 for b in breaks if value >= b)
+
+
+def derive(p, n, pop, cuts: list[float] = GAP_CUTS, breaks: list[float] = RATE_BREAKS) -> dict:
+    """Every figure the site derives from (p, n, pop)."""
+    g1k = gap_per_1k(p, n, pop)
+    rate = rate_per_1k(p, pop)
+    return {
+        "gap": gap(p, n),
+        "gap_per_1k": g1k,
+        "ratio": ratio(p, n),
+        "class": classify(g1k, cuts),
+        "rate_per_1k": rate,
+        "rate_class": rate_class(rate, breaks),
+        "small": is_small(n, pop),
+    }
+
+
+def place_inputs(
+    fips: str,
+    bps: dict[Year, dict[str, dict[str, int]]],
+    pop: dict[str, dict[Year, int]],
+    hh: dict[str, dict[Year, tuple[float, int]]],
+) -> dict[str, dict[Year, float]]:
+    """One 2023 place's yearly inputs from the readers' output.
+
+    `bps`: year -> FIPS -> units by type (bps.read_year for each year).
+    `pop`: popest.read_all(). `hh`: households.read_all().
+    A permit year on or after geography.first_year with no row counts as zero.
+    """
+    start = geography.first_year(fips)
+    permits = {y: sum(rows[fips].values()) if fips in rows else 0 for y, rows in bps.items() if y >= start}
+    by_year = hh.get(fips, {})
+    return {
+        "permits": permits,
+        "pop": dict(pop.get(fips, {})),
+        "hh_size": {y: v[0] for y, v in by_year.items()},
+        "households": {y: v[1] for y, v in by_year.items()},
+    }
+
+
+def _common(dicts: list[dict]) -> set:
+    keys = set(dicts[0]) if dicts else set()
+    for d in dicts[1:]:
+        keys &= set(d)
+    return keys
+
+
+def aggregate_metro(counties: list[str], data: dict[str, dict]) -> dict[str, dict[Year, float]]:
+    """A metro's yearly inputs from its counties' place_inputs.
+
+    Permits, population and households are summed. Household size is the
+    household-weighted average of the county sizes. A year is kept only where
+    every county has it, so one county that is not available makes the metro
+    not available for that year.
+    """
+    rows = [data[c] for c in counties]
+    out: dict[str, dict[Year, float]] = {}
+    for key in ("permits", "pop", "households"):
+        series = [r.get(key, {}) for r in rows]
+        out[key] = {y: sum(s[y] for s in series) for y in sorted(_common(series))}
+    sizes = [r.get("hh_size", {}) for r in rows]
+    homes = [r.get("households", {}) for r in rows]
+    out["hh_size"] = {}
+    for y in sorted(_common(sizes + homes)):
+        total = sum(h[y] for h in homes)
+        if total > 0:
+            out["hh_size"][y] = sum(s[y] * h[y] for s, h in zip(sizes, homes)) / total
+    return out
+
+
+def _clean(values: Iterable[float | None]) -> list[float]:
+    return sorted(v for v in values if v is not None)
+
+
+def _quantile(sorted_values: list[float], q: float) -> float:
+    """Linear interpolation between closest ranks (the usual type 7)."""
+    if not sorted_values:
+        raise ValueError("no values")
+    pos = (len(sorted_values) - 1) * q
+    lo = math.floor(pos)
+    hi = min(lo + 1, len(sorted_values) - 1)
+    return sorted_values[lo] + (sorted_values[hi] - sorted_values[lo]) * (pos - lo)
+
+
+def _round_half_up(x: float) -> int:
+    return math.floor(x + 0.5)
+
+
+def class_cuts(values: Iterable[float | None]) -> list[int]:
+    """Four symmetric whole-number cut points in gap per 1,000 (decision 0001).
+
+    Built on the size of the gap, ignoring its sign, because the cuts must be
+    symmetric and the county distribution leans to the ahead side.
+      inner = 20th percentile of |gap|, to the nearest whole number
+      outer = 70th percentile of |gap|, to the nearest 5 (and above inner)
+    So about a fifth of places are About even and about 30% are in the two
+    Well classes taken together.
+    """
+    sizes = sorted(abs(v) for v in _clean(values))
+    inner = max(1, _round_half_up(_quantile(sizes, 0.20)))
+    outer = 5 * _round_half_up(_quantile(sizes, 0.70) / 5)
+    if outer <= inner:
+        outer = 5 * (inner // 5 + 1)
+    return [-outer, -inner, inner, outer]
+
+
+def rate_breaks(values: Iterable[float | None]) -> list[int]:
+    """Four ascending whole-number breaks in permits per 1,000 (decision 0001).
+
+    The quintiles of the distribution, each to the nearest whole number, at
+    least 1 and each above the one before.
+    """
+    s = _clean(values)
+    out: list[int] = []
+    for q in (0.2, 0.4, 0.6, 0.8):
+        b = max(1, _round_half_up(_quantile(s, q)))
+        if out and b <= out[-1]:
+            b = out[-1] + 1
+        out.append(b)
+    return out

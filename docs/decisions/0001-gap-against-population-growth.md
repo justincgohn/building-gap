@@ -20,7 +20,43 @@ The main measure compares homes permitted with homes needed.
 
 Five map classes: Well behind, Behind, About even, Ahead, Well ahead. The cut points are fixed in gap per 1,000 for all years, so a color means the same thing in 2007 and 2024.
 
-Class cut-point reasoning: to be added in Task 4, when the cut points are set from the national distribution.
+### Class cut points
+
+The cut points are -20, -5, 5 and 20 homes per 1,000 residents. They were set on 2026-12-13 from the window 2020 to 2024, across the 3,142 counties and planning regions with a value. (Chugach and Copper River, Alaska, have no 2024 window. They start in 2023.) `measure.class_cuts()` computes them and `measure.GAP_CUTS` holds them.
+
+| Class | Gap per 1,000 | Counties, 2020 to 2024 |
+|---|---|---|
+| Well behind | under -20 | 3.2% |
+| Behind | -20 to under -5 | 8.9% |
+| About even | -5 to 5 | 18.4% |
+| Ahead | over 5 to 20 | 47.3% |
+| Well ahead | over 20 | 22.2% |
+
+The 2024 county distribution of gap per 1,000:
+
+| Percentile | 5th | 10th | 15th | 25th | 50th | 75th | 85th | 90th | 95th |
+|---|---|---|---|---|---|---|---|---|---|
+| Gap per 1,000 | -14.1 | -6.7 | -2.6 | 3.2 | 10.4 | 18.8 | 24.9 | 29.4 | 38.5 |
+
+19% of counties are below zero. The distribution leans to the ahead side.
+
+How they were chosen:
+
+- The cuts must be symmetric, so a step means the same distance behind as ahead. The distribution leans ahead, so no symmetric cut can put 15% in each Well class. Matching the 15th percentile on the behind side would give a cut of about -3, inside any honest About even band.
+- So the cuts come from the size of the gap, ignoring its sign. The outer cut is the 70th percentile of the size (18.2), rounded to the nearest 5. That aims for about 30% in the two Well classes taken together, the plan's 15% a side. The result is 25%: 22% Well ahead and 3% Well behind. Rounding to 20 gives a clean legend.
+- The inner cut is the 20th percentile of the size (5.4), rounded to a whole number. A gap of 5 per 1,000 over five years is one home per 1,000 residents a year. That is small next to what the measure leaves out (demolitions, vacancy, the lag from permit to completion). Calling such a place ahead or behind would claim more than the data shows. So places within 5 either way are About even. That is about a fifth of counties.
+- Exactly 5 or -5 is About even. Exactly 20 is Ahead and exactly -20 is Behind.
+- The cuts are fixed for every year. The same cuts give 26% About even in the window ending 2010 and 18% in the one ending 2024, so the map shows change over time.
+
+### Rate-view breaks
+
+The second view colors five-year permits per 1,000 residents in five classes. The breaks are 2, 7, 14 and 25: the quintiles of the same 2024 county distribution (2.4, 7.0, 13.5 and 25.2), each rounded to a whole number. `measure.rate_breaks()` computes them and `measure.RATE_BREAKS` holds them. Each class includes its lower break. The national figure for 2020 to 2024 is 23.1 per 1,000, in the fourth class, close to the top break.
+
+The 2024 county distribution of five-year permits per 1,000:
+
+| Percentile | 10th | 20th | 25th | 40th | 50th | 60th | 75th | 80th | 90th |
+|---|---|---|---|---|---|---|---|---|---|
+| Permits per 1,000 | 0.5 | 2.4 | 3.5 | 7.0 | 10.1 | 13.5 | 20.8 | 25.2 | 38.2 |
 
 The old permits-per-1,000 measure stays as a second map view. It uses single-hue colors and amount labels, never "behind" or "ahead".
 

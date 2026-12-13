@@ -53,7 +53,7 @@ The Census Data API, `https://api.census.gov/data/<path>?get=NAME,<variables>&fo
 - ACS 5-year files exist through 2024. The 2025 file returned 404.
 - Connecticut regions appear in the API from ACS 2022 (checked with a key: the 2021 table has the eight old counties, 2022 on has 09110 to 09190). Before that Connecticut is in its eight old counties. The reader keeps those rows and builds the regions from them with the population shares of each region in each old county (method in decision 0005 and the `households.py` docstring). It was also run on the real API once (see the Task 3 report, fix round 1).
 - ACS marks missing values with large negative numbers. They are skipped.
-- **A key is now required.** On 2026-12-13 a request with no key got a 302 to `missing_key.html`, even for one state. The reader adds `&key=` from the `CENSUS_API_KEY` environment variable when set. The key is free, comes by email from the Census, and is never stored in the repo or the cache. No household table has been fetched yet for that reason.
+- **A key is now required.** On 2026-12-13 a request with no key got a 302 to `missing_key.html`, even for one state. The reader adds `&key=` from the `CENSUS_API_KEY` environment variable when set. The key is free, comes by email from the Census, and is never stored in the repo or the cache. With a key, every household table (ACS 2009 to 2024 and the three census years) has been fetched and is in the cache.
 
 ## Metro areas
 
