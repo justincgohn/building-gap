@@ -88,7 +88,6 @@ export function scalePosition(value, breaks) {
   return (k + within) / 5;
 }
 
-// Slider limits: 2005 to the latest window end year in meta.
 // Plain words for the svg's aria-label: how many counties fall in each class.
 export function classSummary(counts, view, cuts) {
   if (view === "rate") {
@@ -99,6 +98,7 @@ export function classSummary(counts, view, cuts) {
   return CLASS_LABELS.map((n, i) => `${count(counts[i])} ${n.toLowerCase()}`).join(", ");
 }
 
+// Slider limits: 2005 to the latest window end year in meta.
 export function sliderRange(meta) {
   const ends = meta.end_years;
   return { min: Math.max(FIRST_END, ends[0]), max: ends[ends.length - 1] };
