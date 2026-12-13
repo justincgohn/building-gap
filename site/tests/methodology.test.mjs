@@ -139,7 +139,7 @@ test("the page names the author and not the firm", () => {
 });
 
 test("the page uses no em dashes and no Y-5 to Y window label", () => {
-  assert.ok(!html.includes("—"));
+  assert.ok(!html.includes("\u2014"));
   assert.ok(!/\b\d{4} to \d{4}\b/.test(text(html)) || [...text(html).matchAll(/\b(\d{4}) to (\d{4})\b/g)].every(
     (m) => Number(m[2]) - Number(m[1]) !== 5,
   ), "a window span covers six years");
