@@ -4,11 +4,13 @@ assemble() turns the readers' output into the four payloads. It never computes
 homes needed itself: every window goes through measure.window, and metros and
 the nation get their inputs from measure.aggregate_metro.
 
-The nation ("us") is a true national total. Its permits and population are
-the sums over every county's source data, including years in which a county is
-not on 2023 lines (Broomfield's parents before 2003) and old areas with no 2023
-place (geography.UNPLACED). Its household size is household weighted, as for a
-metro.
+The nation ("us") sums every county and the old Alaska areas with no 2023
+place. It leaves out balance-of-state permit rows, so its permits run 0.03 to
+0.22 percent below the Census U.S. total (under 0.25 percent in every year; see
+the data dictionary). Its permits and population are the sums over every
+county's source data, including years in which a county is not on 2023 lines
+(Broomfield's parents before 2003) and the old areas (geography.UNPLACED). Its
+household size is household weighted, as for a metro.
 
 run() fetches everything, assembles, checks the class cuts and the map shapes,
 writes the files and returns the summary lines.

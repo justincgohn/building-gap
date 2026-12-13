@@ -66,7 +66,7 @@ Cuts are symmetric: the inner cut is the 20th percentile of |gap| to the nearest
 
 Metropolitan statistical areas from the July 2023 OMB delineation, one vintage for every year, Puerto Rico left out: 387 metros (decision 0004). A metro sums its counties' permits, population and households. Its household size is the household-weighted average of its counties' sizes, at each end of the window. A metro is available only when all its counties are.
 
-The nation sums every county and the old areas with no 2023 place, so it is a true national total. The build checks its permits against the BPS state-file U.S. total.
+The nation sums every county and the old Alaska areas with no 2023 place. It leaves out balance-of-state permit rows, so its permits run 0.03 to 0.22 percent below the Census U.S. total (under 0.25 percent in every year; see the data dictionary). The build checks its permits against the BPS state-file U.S. total.
 
 Ranked lists use metros of 500,000 people or more in the window's last year, without a small-number note. Rankings leave out places not available for the window, and the rank sentence names the count.
 

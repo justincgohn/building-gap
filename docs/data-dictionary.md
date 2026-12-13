@@ -7,9 +7,9 @@ All figures are public Census data. The build reads them into the cache at `~/Li
 ## How to rebuild
 
 1. Run `bash pipeline/make_shapes.sh` once. It writes `counties.topo.json`.
-2. Run the build. Household size needs a Census API key, passed inline:
+2. Run the build. Household size needs a Census API key. Export CENSUS_API_KEY in your shell, then run:
 
-   `CENSUS_API_KEY=$(security find-generic-password -s building-gap-census-api -a "$USER" -w) uv run python -m bg build`
+   `uv run python -m bg build`
 
 The build stops without writing if a check fails. The checks are:
 
@@ -121,7 +121,7 @@ The nation's annual permits were compared with the "United States" row of the Ce
 
 The reason is the same each year. The county file has "balance of state" rows with county code 000. They hold permits from places that the Census does not assign to a county, mostly in New Mexico, Oregon, Michigan, Maine and Alaska. These rows belong to no county, so the build leaves them out. In 2024 they explain the whole difference. In 2003 and 2013 they explain all but 15 and 26 units. The U.S. row does not include Puerto Rico or the Virgin Islands, and neither does the build.
 
-In every year from 2000 to 2025 the difference is under 0.25 percent.
+In every year from 2000 to 2025 the nation runs 0.03 to 0.22 percent below the Census U.S. total, so the difference is under 0.25 percent.
 
 ## Spot checks
 
