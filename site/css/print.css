@@ -163,4 +163,111 @@ main > .cite-box {
 .map-box {
   aspect-ratio: 975 / 610;
   break-inside: avoid;
+  max-width: 6.2in;
+  margin: 0 auto;
+}
+
+/* Rows in the ranked lists and the metro table are buttons on screen. In
+   print they are data, so they show as plain text. */
+.rank-row {
+  display: grid !important;
+}
+
+.table-place,
+.sort-button {
+  display: inline !important;
+}
+
+/* The full metro table prints only when the reader opened it. */
+.all-metros:not([open]) {
+  display: none !important;
+}
+
+/* A printed detail is the detail alone: the national lede, the county map
+   and the ranked lists drop out, so the place's own exhibits start page one. */
+main:has(#detail:not([hidden])) > .lede,
+main:has(#detail:not([hidden])) > .map-exhibit,
+main:has(#detail:not([hidden])) > #lists {
+  display: none !important;
+}
+
+/* Controls the base rules miss: the time slider, the play button, the map
+   zoom, the back link and the copy and print buttons. The year readout and
+   the class legend stay, so the printed map says what it shows. */
+.map-play,
+.map-slider-label,
+.map-range-end,
+.map-zoom,
+.detail-back,
+.cite-actions,
+.link-note,
+.load-status {
+  display: none !important;
+}
+
+.map-time {
+  display: block;
+  margin: 4pt 0 0;
+}
+
+.map-readout {
+  font-size: 10pt;
+}
+
+.map-scale-row,
+.map-classes-wrap {
+  break-inside: avoid;
+}
+
+/* A printed detail is one exhibit page: the head, the figures and each chart
+   kept whole, one chart per row at full width. */
+.detail-head,
+.detail-figures,
+.detail-exhibit,
+.chart-box,
+.chart-key {
+  break-inside: avoid;
+}
+
+.detail-exhibit {
+  margin-bottom: 14pt;
+}
+
+.detail-name {
+  font-size: 20pt;
+}
+
+/* The ranked lists and the full metro table print in full. */
+details > summary {
+  list-style: none;
+}
+
+details:not([open]) > :not(summary) {
+  display: none;
+}
+
+/* The methodology page: tables kept whole, the contents list dropped. */
+.toc {
+  display: none !important;
+}
+
+.data-table,
+.source-item,
+blockquote {
+  break-inside: avoid;
+}
+
+/* #detail is a container for the detail exhibits, not one exhibit: it may
+   break between them. */
+#detail.exhibit {
+  break-inside: auto;
+  margin-bottom: 0;
+}
+
+/* Charts are drawn at screen width. In print they scale to the page and are
+   capped in height so a chart fits beside the figures above it. */
+.chart-box svg {
+  width: 100%;
+  height: auto;
+  max-height: 3.3in;
 }
