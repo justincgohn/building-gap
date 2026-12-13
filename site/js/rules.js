@@ -9,14 +9,17 @@
 //   called for" carries the direction. A rate that rounds to 0.0 is written
 //   "under 0.1".
 //   When the national gap per 1,000 falls in the About even class, a last
-//   sentence says so.
+//   sentence says so, unless the gap is 100,000 homes or more.
+//   A gap under 100 homes is exact and drops "about".
 //   When homes needed is under 100 or missing, the lede gives homes permitted
 //   only, with no comparison.
 //
 // Rules for a place (county or metro):
 //   The headline direction comes from the gap class, not the sign alone:
 //   Well behind and Behind say "fewer", Ahead and Well ahead say "more",
-//   About even says "about as many". Homes are rounded by format.homes.
+//   About even says "about as many", unless the gap is 100,000 homes or
+//   more, where the sentence gives the count. Homes are rounded by
+//   format.homes, which gives exact counts under 100.
 //   A place whose homes needed is below zero (its households fell) gets a
 //   shrinking sentence instead: it needed no new homes for its growth, and
 //   it still permitted P homes. It says the population fell when it did.
@@ -35,6 +38,9 @@ const BEHIND_MAX = 1; // classes 0 and 1
 const AHEAD_MIN = 3; // classes 3 and 4
 
 const ABOUT_EVEN = 2;
+
+// A gap this large is never called "about even" in words, whatever its class.
+export const BIG_GAP = 100_000;
 
 const isNum = (x) => typeof x === "number" && Number.isFinite(x);
 
@@ -70,10 +76,11 @@ export function nationalLede({ p, n, pop, end, cuts }) {
   const parts = [first, `Household growth called for ${millionsOrHomes(n)}.`];
   const shown = format.per1k(Math.abs(g1k));
   const rate = shown === "0.0" ? "under 0.1" : shown;
+  const about = Math.abs(g) < 100 ? "" : "about ";
   if (g === 0) parts.push("Homes permitted matched what growth called for.");
-  else if (g < 0) parts.push(`That is about ${aboutHomes(g)} short, or ${rate} homes per 1,000 residents.`);
-  else parts.push(`That is about ${aboutHomes(g)} more than growth called for, or ${rate} homes per 1,000 residents.`);
-  if (Array.isArray(cuts) && classOf(g1k, cuts) === ABOUT_EVEN && g !== 0) {
+  else if (g < 0) parts.push(`That is ${about}${aboutHomes(g)} short, or ${rate} homes per 1,000 residents.`);
+  else parts.push(`That is ${about}${aboutHomes(g)} more than growth called for, or ${rate} homes per 1,000 residents.`);
+  if (Array.isArray(cuts) && classOf(g1k, cuts) === ABOUT_EVEN && g !== 0 && Math.abs(g) < BIG_GAP) {
     parts.push("That is close enough to call about even.");
   }
   return parts.join(" ");
@@ -91,6 +98,12 @@ export function notAvailable({ name, end, note, first }) {
   return parts.join(" ");
 }
 
+// "52,000 more homes", "1 fewer home".
+function fewerMore(g, word) {
+  const [count, noun] = format.homesWithNoun(Math.abs(g)).split(" ");
+  return `${count} ${word} ${noun}`;
+}
+
 // The headline for one place and window. popStart (population on July 1 of
 // end - 5) is optional; without it the sentence says nothing about population.
 export function placeHeadline({ name, p, n, pop, end, cuts, popStart }) {
@@ -100,18 +113,20 @@ export function placeHeadline({ name, p, n, pop, end, cuts, popStart }) {
 
   if (n < 0) {
     const fell = isNum(popStart) && isNum(pop) && pop < popStart;
-    const households = `its households fell by about ${format.homes(Math.abs(n))}`;
+    const fellBy = format.homesExact(n) ? format.homes(Math.abs(n)) : `about ${format.homes(Math.abs(n))}`;
+    const households = `its households fell by ${fellBy}`;
     const why = fell ? `its population fell, and ${households}` : households;
     const built = p > 0
-      ? `It still permitted ${format.homes(p)} homes, more than its growth called for.`
+      ? `It still permitted ${format.homesWithNoun(p)}, more than its growth called for.`
       : "It permitted no homes.";
     return `${name} needed no new homes for its growth in ${when}: ${why}. ${built}`;
   }
 
   const k = classOf(g1k, cuts);
   const g = p - n;
-  if (k <= BEHIND_MAX) return `${name} permitted ${format.homes(Math.abs(g))} fewer homes than its growth called for in ${when}.`;
-  if (k >= AHEAD_MIN) return `${name} permitted ${format.homes(Math.abs(g))} more homes than its growth called for in ${when}.`;
+  const big = Math.abs(g) >= BIG_GAP;
+  if (k <= BEHIND_MAX || (big && g < 0)) return `${name} permitted ${fewerMore(g, "fewer")} than its growth called for in ${when}.`;
+  if (k >= AHEAD_MIN || (big && g > 0)) return `${name} permitted ${fewerMore(g, "more")} than its growth called for in ${when}.`;
   return `${name} permitted about as many homes as its growth called for in ${when}.`;
 }
 

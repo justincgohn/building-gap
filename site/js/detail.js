@@ -254,7 +254,7 @@ function drawNeed(state, ctx, animate) {
   needX.title.textContent = rules.needTitle({ name, rows });
   const sel = rows.find((r) => r.end === end);
   const at = sel && isNum(sel.p) && isNum(sel.n)
-    ? ` In ${format.windowLabel(end)}, it permitted ${format.homes(sel.p)} homes and needed ${sel.n < 0 ? "none" : format.homes(sel.n)}.`
+    ? ` In ${format.windowLabel(end)}, it permitted ${format.homesWithNoun(sel.p)} and needed ${sel.n < 0 ? "none" : format.homes(sel.n)}.`
     : ` Figures are not available for ${format.windowLabel(end)}.`;
   const label = `Line chart of homes permitted and homes needed for ${place.name}, for five-year windows ending ${both[0].end} to ${both[both.length - 1].end}.${at}`;
   need.draw(needX.chart, { rows, end, label }, { animate });

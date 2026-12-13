@@ -97,10 +97,10 @@ The 2023 county set: 3,144 places in the 50 states and D.C., with Connecticut's 
 
 All in `site/js/rules.js`, no AI model:
 
-- Direction comes from the class: Well behind and Behind say "fewer", Ahead and Well ahead say "more", About even says "about as many".
+- Direction comes from the class: Well behind and Behind say "fewer", Ahead and Well ahead say "more", About even says "about as many", unless the gap is 100,000 homes or more, where the sentence gives the count.
 - Shrinking case (n below zero): "needed no new homes for its growth", the household loss, and the homes it still permitted.
 - Population fell but n at or above zero: "Its population fell, but smaller households meant it still needed homes."
-- Homes in sentences: nearest thousand at 10,000 and up, hundred from 1,000, ten below.
+- Homes in sentences: nearest thousand at 10,000 and up, hundred from 1,000, ten from 100, exact under 100. An exact count drops "about". One home is "1 home".
 - National totals: millions with one decimal at 1 million and up. The national gap: "about" plus two significant figures.
 - Per 1,000: one decimal, no sign; "under 0.1" when it rounds to 0.0. Ratio: two decimals. Percentiles: whole numbers.
 - Rank: "ahead of X%" at or above the middle, else "behind Y%". Names the count when places are left out.

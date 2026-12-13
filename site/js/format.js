@@ -22,12 +22,25 @@ function roundTo(x, step) {
 }
 
 // A count of homes for a sentence: nearest thousand at 10,000 and up,
-// nearest hundred from 1,000, nearest ten below. homes(52340) is "52,000".
-// The step is chosen on the size before rounding, so 9,999 gives "10,000".
+// nearest hundred from 1,000, nearest ten from 100, exact below 100.
+// homes(52340) is "52,000", homes(3) is "3". The step is chosen on the size
+// before rounding, so 9,999 gives "10,000" and 99 stays "99".
 export function homes(n) {
   const size = Math.abs(n);
-  const step = size >= 10_000 ? 1000 : size >= 1000 ? 100 : 10;
-  return WHOLE.format(roundTo(n, step));
+  const step = size >= 10_000 ? 1000 : size >= 1000 ? 100 : size >= 100 ? 10 : 1;
+  return unsigned(WHOLE.format(roundTo(n, step)));
+}
+
+// True when homes(n) prints an exact count (under 100), so a sentence should
+// not say "about".
+export function homesExact(n) {
+  return Math.abs(n) < 100;
+}
+
+// homes(n) with the noun: "1 home", "3 homes", "52,000 homes".
+export function homesWithNoun(n) {
+  const text = homes(n);
+  return `${text} ${text === "1" || text === "-1" ? "home" : "homes"}`;
 }
 
 // A whole number in full, with commas: count(7865881) is "7,865,881".

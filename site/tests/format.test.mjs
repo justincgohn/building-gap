@@ -2,11 +2,27 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import * as format from "../js/format.js";
 
-test("homes rounds by size: thousands, hundreds, tens", () => {
+test("homes rounds by size: thousands, hundreds, tens, exact under 100", () => {
+  assert.equal(format.homes(1), "1");
+  assert.equal(format.homes(3), "3");
+  assert.equal(format.homes(9), "9");
+  assert.equal(format.homes(-2), "-2");
+  assert.equal(format.homes(-40), "-40");
+  assert.equal(format.homes(99), "99");
+  assert.equal(format.homes(105), "110");
   assert.equal(format.homes(52_340), "52,000");
   assert.equal(format.homes(4_380), "4,400");
   assert.equal(format.homes(870), "870");
   assert.equal(format.homes(-700_000), "-700,000");
+});
+
+test("homesWithNoun is singular only for one home", () => {
+  assert.equal(format.homesWithNoun(1), "1 home");
+  assert.equal(format.homesWithNoun(3), "3 homes");
+  assert.equal(format.homesWithNoun(0), "0 homes");
+  assert.equal(format.homesWithNoun(52_340), "52,000 homes");
+  assert.equal(format.homesExact(-99), true);
+  assert.equal(format.homesExact(100), false);
 });
 
 test("homes at the rounding edges", () => {
@@ -18,8 +34,8 @@ test("homes at the rounding edges", () => {
   assert.equal(format.homes(-875), "-880");
   assert.equal(format.homes(-4_350), "-4,400");
   assert.equal(format.homes(7_865_881), "7,866,000");
-  assert.equal(format.homes(4), "0");
-  assert.equal(format.homes(-4), "0");
+  assert.equal(format.homes(4), "4");
+  assert.equal(format.homes(-4), "-4");
   assert.equal(format.homes(0), "0");
 });
 

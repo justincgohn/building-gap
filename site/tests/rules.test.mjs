@@ -35,10 +35,38 @@ test("nationalLede ahead case says more than", () => {
   );
 });
 
-test("nationalLede about even case, on the real 2020 to 2024 figures", () => {
+test("nationalLede on the real 2020 to 2024 figures: About even class, but a gap this large is not called about even", () => {
   assert.equal(
     nationalLede({ p: 7_865_881, n: 8_526_485, pop: 340_003_797, end: 2024, cuts: REAL }),
-    "In the five years through 2024 the U.S. permitted 7.9 million homes. Household growth called for 8.5 million. That is about 660,000 short, or 1.9 homes per 1,000 residents. That is close enough to call about even.",
+    "In the five years through 2024 the U.S. permitted 7.9 million homes. Household growth called for 8.5 million. That is about 660,000 short, or 1.9 homes per 1,000 residents.",
+  );
+});
+
+test("nationalLede gives the count and drops about even for a 1.3 million gap in the About even class", () => {
+  const text = nationalLede({ p: 7_000_000, n: 8_300_000, pop: 340_000_000, end: 2024, cuts: REAL });
+  assert.equal(
+    text,
+    "In the five years through 2024 the U.S. permitted 7.0 million homes. Household growth called for 8.3 million. That is about 1.3 million short, or 3.8 homes per 1,000 residents.",
+  );
+  assert.doesNotMatch(text, /about even/);
+});
+
+test("placeHeadline gives the count for a 1.3 million gap in the About even class", () => {
+  // -1.3 million on 340 million residents is -3.8 per 1,000: About even.
+  assert.equal(
+    placeHeadline({ name: "A Metro", p: 7_000_000, n: 8_300_000, pop: 340_000_000, end: 2024, cuts: REAL }),
+    "A Metro permitted 1,300,000 fewer homes than its growth called for in the five years through 2024.",
+  );
+  assert.equal(
+    placeHeadline({ name: "A Metro", p: 8_300_000, n: 7_000_000, pop: 340_000_000, end: 2024, cuts: REAL }),
+    "A Metro permitted 1,300,000 more homes than its growth called for in the five years through 2024.",
+  );
+});
+
+test("nationalLede drops about for a gap under 100", () => {
+  assert.match(
+    nationalLede({ p: 1040, n: 1000, pop: 50_000, end: 2024, cuts: REAL }),
+    /That is 40 more than growth called for/,
   );
 });
 
@@ -139,6 +167,29 @@ test("sentence for shrinking place", () => {
   assert.match(text, /population fell/);
   assert.match(text, /still permitted 15,000 homes/);
   assert.doesNotMatch(text, /-\d|NaN|undefined/);
+});
+
+test("shrinking place with 1 to 9 homes permitted gives exact counts", () => {
+  const base = { name: "D County", n: -558, pop: 8_029, popStart: 8_400, end: 2025, cuts: REAL };
+  assert.match(placeHeadline({ ...base, p: 1 }), /It still permitted 1 home, more than/);
+  assert.match(placeHeadline({ ...base, p: 3 }), /It still permitted 3 homes, more than/);
+  assert.match(placeHeadline({ ...base, p: 9 }), /It still permitted 9 homes, more than/);
+  for (const p of [1, 3, 9]) assert.doesNotMatch(placeHeadline({ ...base, p }), /permitted 0 homes/);
+});
+
+test("shrinking place with households down under 100 gives the exact count, without about", () => {
+  const base = { name: "E County", p: 28, pop: 3_687, popStart: 3_900, end: 2021, cuts: REAL };
+  assert.match(placeHeadline({ ...base, n: -2 }), /its households fell by 2\./);
+  assert.match(placeHeadline({ ...base, n: -40 }), /its households fell by 40\./);
+  assert.doesNotMatch(placeHeadline({ ...base, n: -2 }), /about|fell by 0/);
+  assert.match(placeHeadline({ ...base, n: -340 }), /fell by about 340\./);
+});
+
+test("placeHeadline gives an exact gap under 100, with one home singular", () => {
+  // 1 fewer on 50 residents is -20 per 1,000: Behind.
+  assert.match(placeHeadline({ name: "F County", p: 9, n: 10, pop: 50, end: 2015, cuts: REAL }), /permitted 1 fewer home than/);
+  // 7 fewer on 300 residents is -23.3: Behind.
+  assert.match(placeHeadline({ name: "F County", p: 3, n: 10, pop: 300, end: 2015, cuts: REAL }), /permitted 7 fewer homes than/);
 });
 
 test("sentence for shrinking place when only households fell", () => {
