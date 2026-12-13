@@ -16,7 +16,7 @@ Every figure covers a rolling five-year window ending in the chosen year Y.
 
 Population is measured July to July, so it runs half a year ahead of the permit years. The methodology page states this as a limit.
 
-Population series: the Census intercensal series for 2000 to 2009 and for 2010 to 2019, and the latest vintage for 2020 on. The intercensal series tie to each census, so a window across 2010 or 2020 has no false step. Task 3 confirms the 2010s intercensal file. If it is missing, the 2020 vintage file is used for the 2010s and the fallback is recorded here.
+Population series: the Census intercensal series for 2000 to 2009 and for 2010 to 2019, and the latest vintage for 2020 on. The intercensal series tie to each census, so a window across 2010 or 2020 has no false step. The pipeline build confirmed the 2010s file exists: `cc-est2020int-agesex-all.csv` under `popest/datasets/2010-2020/intercensal/county/asrh/`. The Census publishes no county totals file for that series, so the total is the `POPESTIMATE` column of this age-and-sex file, taken from year codes 2 to 11 (July 1, 2010 to 2019). No fallback is used. Each year comes from one series only. 2010 comes from the 2010s file, and 2020 and later from the latest vintage (`co-est2025-alldata.csv`).
 
 The earliest window ends in 2005. The slider runs from 2005 to the latest year that has both permits and population.
 
