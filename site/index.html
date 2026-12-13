@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>The Building Gap</title>
+  <meta name="description" content="Is America building enough homes for its growth? Homes permitted against homes needed for every U.S. county and metro, from Census data.">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#f6f1e7" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#16150f" media="(prefers-color-scheme: dark)">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="vendor/fonts/SourceSerif4-Regular.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="vendor/fonts/IBMPlexSans-Regular.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/print.css" media="print">
+  <script src="vendor/d3.v7.9.0.min.js" defer></script>
+  <script src="vendor/topojson-client.v3.1.0.min.js" defer></script>
+  <script type="module" src="js/main.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <div class="page">
+    <p class="topline">
+      <a class="topline-author" href="https://justingohn.com">Justin C Gohn CRE MAI</a>
+      <span class="topline-sep" aria-hidden="true">·</span>
+      <a href="https://justingohn.com/builds.html">Builds</a>
+    </p>
+
+    <header class="masthead">
+      <div class="masthead-inner">
+        <div>
+          <h1 class="wordmark"><a href="./">The Building Gap</a></h1>
+          <p class="dek">Is America building enough homes for its growth?</p>
+        </div>
+      </div>
+    </header>
+
+    <main id="main" tabindex="-1">
+      <p class="lede" id="lede" aria-live="polite"></p>
+      <p class="load-status" id="load-status" role="status">Loading the data.</p>
+
+      <div class="controls" id="controls">
+        <div class="search">
+          <label class="field-label" for="search-input">Search a county or metro</label>
+          <input class="text-input" id="search-input" type="search" autocomplete="off" spellcheck="false" placeholder="For example, Travis County or Austin">
+        </div>
+        <div class="toggle" role="group" aria-label="Map view">
+          <button type="button" class="toggle-button" id="view-gap" aria-pressed="true">Gap vs growth</button>
+          <button type="button" class="toggle-button" id="view-rate" aria-pressed="false">Permits per 1,000</button>
+        </div>
+      </div>
+
+      <section class="exhibit map-exhibit" aria-labelledby="map-title">
+        <h2 class="exhibit-title" id="map-title">Homes permitted against homes needed, by county</h2>
+        <div class="exhibit-body map-box" id="map"></div>
+        <ul class="legend" id="legend" aria-label="Map key"></ul>
+        <p class="source-line" id="map-source"></p>
+      </section>
+
+      <section class="exhibit" id="detail" aria-live="polite" hidden></section>
+
+      <section class="exhibit cite-box" aria-labelledby="cite-title">
+        <h2 class="exhibit-title" id="cite-title">Cite this view</h2>
+        <p class="cite-text" id="cite-text"></p>
+        <div class="cite-actions no-print">
+          <button type="button" class="button" id="cite-copy">Copy citation</button>
+          <button type="button" class="button" id="print">Print or save as PDF</button>
+          <span class="cite-status" id="cite-status" role="status"></span>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <p class="byline">By <a href="https://justingohn.com">Justin C Gohn CRE MAI</a></p>
+      <p><a href="methodology.html">How the numbers are made</a></p>
+      <p>Code and documentation: <a href="https://github.com/justincgohn/building-gap">github.com/justincgohn/building-gap</a></p>
+      <p id="data-date">Public data from the U.S. Census Bureau.</p>
+    </footer>
+  </div>
+</body>
+</html>
