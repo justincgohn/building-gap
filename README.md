@@ -9,7 +9,7 @@ By [Justin C Gohn CRE MAI](https://justingohn.com).
 ## What it shows
 
 - Homes permitted in the five years through a chosen year, from the Census Bureau's Building Permits Survey.
-- Homes needed: the population change over the same span divided by average household size.
+- Homes needed: the growth in households over the same span. That is population divided by average household size at the end, minus the same at the start.
 - The gap between the two, and the gap per 1,000 residents, on a county map and in ranked lists of large metros.
 - A second map view of permits per 1,000 residents.
 

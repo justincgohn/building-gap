@@ -1,6 +1,16 @@
 # Methodology
 
-This file is being written. Task 11 adds the measure, the window, household size, classes, metros, geography and limits. The Design section below is complete.
+This file is being written. Task 11 adds the measure, the window, household size, classes, metros, geography and limits. The Measure and Design sections below are complete.
+
+## Measure
+
+For a window ending in year Y:
+
+- Homes permitted: permits in Y-4 through Y.
+- Homes needed: the growth in households. Population on July 1 of Y divided by average household size in Y, minus population on July 1 of Y-5 divided by average household size in Y-5. Rounded once, at the end, half away from zero.
+- Gap: permitted minus needed. Gap per 1,000 is the gap divided by population in Y, times 1,000.
+
+Homes needed counts new people and people already there who now live in smaller households. With flat household size it equals population change divided by household size. If household size is missing at either end, homes needed is not available. Metros and the nation use the household-weighted average size for each of the two years. Decision 0001 gives the reasons and the class cut points. `docs/data-dictionary.md` has worked examples.
 
 ## Design
 
