@@ -5,8 +5,10 @@
 //
 // For a window ending in year Y:
 //   p    homes permitted in permit years Y-4 to Y
-//   n    homes needed: population July 1 of Y minus July 1 of Y-5, divided by
-//        the average household size for Y, rounded half away from zero
+//   n    homes needed, the growth in households: population July 1 of Y
+//        divided by the average household size for Y, minus population July 1
+//        of Y-5 divided by the average household size for Y-5, rounded once,
+//        at the end, half away from zero
 //   gap  p - n
 //   gap per 1,000    gap / population(Y) x 1,000
 //   ratio            p / n, only when n is 100 or more
@@ -27,11 +29,18 @@ function missing(x) {
   return x === null || x === undefined || Number.isNaN(x);
 }
 
-// Population change / household size, rounded half away from zero.
-export function needed(change, size) {
-  const x = change / size;
+// Round to a whole number, half away from zero (2.5 to 3, -2.5 to -3).
+export function roundHalfAway(x) {
   const r = Math.sign(x) * Math.floor(Math.abs(x) + 0.5);
   return r === 0 ? 0 : r;
+}
+
+// Homes needed: popEnd / sizeEnd - popStart / sizeStart, rounded once.
+// Computed as change / sizeEnd + popStart x (1 / sizeEnd - 1 / sizeStart),
+// the same number in the same order as pipeline/bg/measure.py. A flat
+// household size makes the second term exactly zero.
+export function needed(popEnd, sizeEnd, popStart, sizeStart) {
+  return roundHalfAway((popEnd - popStart) / sizeEnd + popStart * (1 / sizeEnd - 1 / sizeStart));
 }
 
 // The five permit years of the window ending in `end`.
@@ -44,14 +53,19 @@ function has(obj, year) {
 }
 
 // {p, n, pop} for one window from yearly inputs keyed by year.
-// A window is not available if any input year is missing.
+// A window is not available if any input year is missing, including the
+// household size for `end` or for `end` - 5.
 export function window(permits, pop, hhSize, end) {
   const years = windowYears(end);
   const p = years.every((y) => has(permits, y)) ? years.reduce((s, y) => s + permits[y], 0) : null;
   const popEnd = has(pop, end) ? pop[end] : null;
   const popStart = has(pop, end - 5) ? pop[end - 5] : null;
-  const size = has(hhSize, end) ? hhSize[end] : null;
-  const n = popEnd === null || popStart === null || !size ? null : needed(popEnd - popStart, size);
+  const sizeEnd = has(hhSize, end) ? hhSize[end] : null;
+  const sizeStart = has(hhSize, end - 5) ? hhSize[end - 5] : null;
+  const n =
+    popEnd === null || popStart === null || !sizeEnd || !sizeStart
+      ? null
+      : needed(popEnd, sizeEnd, popStart, sizeStart);
   return { p, n, pop: popEnd };
 }
 
@@ -144,7 +158,8 @@ function common(series) {
 
 // A metro's yearly inputs from its counties' inputs. Permits, population and
 // households are summed. Household size is the household-weighted average of
-// the county sizes. A year is kept only where every county has it.
+// the county sizes, for each year on its own. window() uses the size for Y
+// and for Y-5. A year is kept only where every county has it.
 export function aggregateMetro(counties, data) {
   const rows = counties.map((c) => {
     if (!data[c]) throw new Error(`metro county ${c} has no inputs`);

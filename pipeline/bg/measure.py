@@ -2,15 +2,17 @@
 
 For a window ending in year Y (decision 0001, decision 0002):
   p    homes permitted in permit years Y-4 to Y
-  n    homes needed: population July 1 of Y minus July 1 of Y-5, divided by
-       the average household size for Y, rounded half away from zero
+  n    homes needed, the growth in households: population July 1 of Y
+       divided by the average household size for Y, minus population July 1
+       of Y-5 divided by the average household size for Y-5, rounded once,
+       at the end, half away from zero
   gap  p - n
   gap per 1,000      gap / population(Y) x 1,000
   ratio              p / n, only when n is 100 or more
   rate per 1,000     p / population(Y) x 1,000 (the second map view)
 
 None means not available. A window is not available if any input year is
-missing. The browser's site/js/measure.js uses the same formulas, and both are
+missing, including the household size for Y or for Y-5. The browser's site/js/measure.js uses the same formulas, and both are
 tested against shared/measure-cases.json.
 
 Missing input years. A county with no row in a permit file it should be in
@@ -42,10 +44,22 @@ def window_years(end: int) -> tuple[int, ...]:
     return tuple(range(end - 4, end + 1))
 
 
-def needed(change: float, size: float) -> int:
-    """Population change / household size, rounded half away from zero."""
-    x = change / size
+def round_half_away(x: float) -> int:
+    """Round to a whole number, half away from zero (2.5 to 3, -2.5 to -3)."""
     return int(math.copysign(math.floor(abs(x) + 0.5), x))
+
+
+def needed(pop_end: float, size_end: float, pop_start: float, size_start: float) -> int:
+    """Homes needed: pop_end / size_end - pop_start / size_start, rounded once.
+
+    Computed as change / size_end + pop_start x (1 / size_end - 1 / size_start).
+    That is the same number. Written this way, a flat household size makes the
+    second term exactly zero, so the result is exactly the population-only
+    round_half_away(change / size). site/js/measure.js uses the same order of
+    operations so both give the same float.
+    """
+    x = (pop_end - pop_start) / size_end + pop_start * (1 / size_end - 1 / size_start)
+    return round_half_away(x)
 
 
 def window(
@@ -54,16 +68,21 @@ def window(
     hh_size: dict[Year, float],
     end: int,
 ) -> tuple[int | None, int | None, int | None]:
-    """(homes permitted, homes needed, population at end) for one window."""
+    """(homes permitted, homes needed, population at end) for one window.
+
+    Reads population and household size for `end` and for `end` - 5. Homes
+    needed is None when any of those four is missing.
+    """
     years = window_years(end)
     p = sum(permits[y] for y in years) if all(y in permits for y in years) else None
     pop_end = pop.get(end)
     pop_start = pop.get(end - 5)
-    size = hh_size.get(end)
-    if pop_end is None or pop_start is None or not size:
+    size_end = hh_size.get(end)
+    size_start = hh_size.get(end - 5)
+    if pop_end is None or pop_start is None or not size_end or not size_start:
         n = None
     else:
-        n = needed(pop_end - pop_start, size)
+        n = needed(pop_end, size_end, pop_start, size_start)
     return p, n, pop_end
 
 
@@ -151,6 +170,8 @@ def place_inputs(
     `bps`: year -> FIPS -> units by type (bps.read_year for each year).
     `pop`: popest.read_all(). `hh`: households.read_all().
     A permit year on or after geography.first_year with no row counts as zero.
+    Household size and households are kept for every year the reader gives,
+    so window() finds both Y and Y-5.
     """
     start = geography.first_year(fips)
     permits = {y: sum(rows[fips].values()) if fips in rows else 0 for y, rows in bps.items() if y >= start}
@@ -176,9 +197,12 @@ def aggregate_metro(
     """A metro's yearly inputs from its counties' place_inputs.
 
     Permits, population and households are summed. Household size is the
-    household-weighted average of the county sizes. A year is kept only where
-    every county has it, so one county that is not available makes the metro
-    not available for that year.
+    household-weighted average of the county sizes, worked out for each year
+    on its own with that year's households. window() then uses the size for
+    Y and the size for Y-5, so a metro's homes needed is
+    pop(Y) / size(Y) - pop(Y-5) / size(Y-5), not a sum of county needs.
+    A year is kept only where every county has it, so one county that is not
+    available makes the metro not available for that year.
 
     With require_all=False a year sums whichever entries have it. The build
     uses this for the nation, whose total must never drop a year because one

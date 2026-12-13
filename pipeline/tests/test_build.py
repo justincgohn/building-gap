@@ -149,16 +149,19 @@ def test_county_sums_match_national(out):
                 assert sum(vals) + extra == usa[key][k], (key, y)
 
 
-def test_national_need_uses_weighted_size(out):
+def test_national_need_uses_weighted_size_at_both_ends(out):
     i = _inputs()
     end = 2008
-    homes = {f: i.hh[f][end][1] for f in COUNTIES if end in i.hh[f]}
-    size = sum(i.hh[f][end][0] * homes[f] for f in homes) / sum(homes.values())
+
+    def size(year):
+        homes = {f: i.hh[f][year][1] for f in COUNTIES if year in i.hh[f]}
+        return sum(i.hh[f][year][0] * homes[f] for f in homes) / sum(homes.values())
+
     us = out["windows"]["places"]["us"]
     k = out["windows"]["end_years"].index(end)
     assert us["pop"][k] == sum(i.pop[f][end] for f in COUNTIES)
-    change = us["pop"][k] - (sum(i.pop[f].get(end - 5, 0) for f in COUNTIES) + i.unplaced_pop[end - 5])
-    assert us["n"][k] == measure.needed(change, size)
+    start = sum(i.pop[f].get(end - 5, 0) for f in COUNTIES) + i.unplaced_pop[end - 5]
+    assert us["n"][k] == measure.needed(us["pop"][k], size(end), start, size(end - 5))
 
 
 def test_unavailable_windows_and_notes(out):

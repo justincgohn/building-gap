@@ -47,10 +47,39 @@ for (const c of CASES.metros) {
   });
 }
 
-test("homes needed rounds half away from zero", () => {
+test("homes needed rounds once, half away from zero", () => {
   for (const c of CASES.needed_rounding) {
-    assert.equal(measure.needed(c.change, c.size), c.n, `${c.change} / ${c.size}`);
+    const got = measure.needed(c.pop_end, c.size_end, c.pop_start, c.size_start);
+    assert.equal(got, c.n, `${c.pop_end} / ${c.size_end} - ${c.pop_start} / ${c.size_start}`);
   }
+});
+
+test("flat household size gives the population-only answer", () => {
+  const old = (change, size) => {
+    const x = change / size;
+    const r = Math.sign(x) * Math.floor(Math.abs(x) + 0.5);
+    return r === 0 ? 0 : r;
+  };
+  const sizes = [1.5, 2.0, 2.37, 2.4, 2.5, 2.53, 2.6123456, 3.0, 3.7];
+  const starts = [0, 1, 999, 8000, 61000, 1234567, 9876543, 340110988];
+  const changes = [-250001, -7, -5, -1, 0, 1, 5, 6, 7, 199, 250, 2500, 123457, 9000001];
+  const zero = { 2020: 0, 2021: 0, 2022: 0, 2023: 0, 2024: 0 };
+  for (const size of sizes) {
+    for (const start of starts) {
+      for (const change of changes) {
+        const { n } = measure.window(zero, { 2019: start, 2024: start + change }, { 2019: size, 2024: size }, 2024);
+        assert.equal(n, old(change, size), `${size} ${start} ${change}`);
+      }
+    }
+  }
+});
+
+test("household size missing at either end makes homes needed null", () => {
+  const permits = { 2020: 1, 2021: 1, 2022: 1, 2023: 1, 2024: 1 };
+  const pop = { 2019: 400, 2024: 1000 };
+  assert.equal(measure.window(permits, pop, { 2024: 2.0 }, 2024).n, null);
+  assert.equal(measure.window(permits, pop, { 2019: 4.0 }, 2024).n, null);
+  assert.equal(measure.window(permits, pop, { 2019: 4.0, 2024: 2.0 }, 2024).n, 400);
 });
 
 test("gap classes follow the cases", () => {
