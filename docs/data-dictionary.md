@@ -22,11 +22,14 @@ The build stops without writing if a check fails. The checks are:
 A window is five calendar years, Y-4 through Y. It is named by its end year Y.
 
 - Permitted (p): new housing units authorized by building permits in the five years. All unit types count.
-- Population change: population on July 1 of Y minus population on July 1 of Y-5.
-- Homes needed (n): population change divided by average household size in Y. Rounded to a whole number, with halves rounded away from zero.
+- Homes needed (n): the growth in households. Population on July 1 of Y divided by average household size in Y, minus population on July 1 of Y-5 divided by average household size in Y-5. Rounded once, at the end, to a whole number, with halves rounded away from zero.
 - Gap: permitted minus needed. Gap per 1,000 is the gap divided by population in Y, times 1,000.
 
-For a metro, population and permits are summed over its counties. Household size is the average of the county sizes, weighted by households. Homes needed is then figured once for the metro. It is not the sum of the county figures.
+Homes needed counts two things. One is new people. The other is people already there who now live in smaller households. When household size does not change, homes needed is just population change divided by household size.
+
+If household size is missing for Y or for Y-5, homes needed is not available.
+
+For a metro, population and permits are summed over its counties. Household size is the average of the county sizes, weighted by households, worked out separately for Y and for Y-5. Homes needed is then figured once for the metro. It is not the sum of the county figures.
 
 The nation is figured the same way as a metro, over every county.
 
@@ -120,7 +123,7 @@ In every year from 2000 to 2025 the difference is under 0.25 percent.
 
 ## Spot checks
 
-Each check shows the raw Census figures and the published result for the window ending 2024. Permits are 2020 to 2024. Population change is July 2019 to July 2024. Household size is ACS 5-year 2024, table B25010.
+Each check shows the raw Census figures and the published result for the window ending 2024. Permits are 2020 to 2024. Population is July 2019 and July 2024. Household size is ACS 5-year 2019 and ACS 5-year 2024, table B25010. "Households" below means population divided by household size, before rounding.
 
 ### Travis County, Texas (48453)
 
@@ -134,8 +137,11 @@ Each check shows the raw Census figures and the published result for the window 
 
 - Permitted: 122,170.
 - Population: 1,269,593 in 2019 and 1,374,921 in 2024, a change of 105,328.
-- Household size: 2.23. Homes needed: 105,328 / 2.23 = 47,232.
-- Gap: 74,938, or 54.5 per 1,000 residents. Class: Well ahead.
+- Household size: 2.54 in 2019 and 2.23 in 2024.
+- Homes needed: 1,374,921 / 2.23 - 1,269,593 / 2.54 = 616,557 - 499,840 = 116,717.
+- Gap: 5,453, or 4.0 per 1,000 residents. Class: About even.
+
+Under population growth alone, need was 105,328 / 2.23 = 47,232. Most of Travis County's need comes from smaller households.
 
 ### Philadelphia County, Pennsylvania (42101)
 
@@ -149,8 +155,11 @@ Each check shows the raw Census figures and the published result for the window 
 
 - Permitted: 40,970. Over half came in 2021.
 - Population: 1,605,405 in 2019 and 1,572,735 in 2024, a change of -32,670.
-- Household size: 2.26. Homes needed: -32,670 / 2.26 = -14,456.
-- Gap: 55,426, or 35.2 per 1,000 residents. Class: Well ahead.
+- Household size: 2.55 in 2019 and 2.26 in 2024.
+- Homes needed: 1,572,735 / 2.26 - 1,605,405 / 2.55 = 695,900 - 629,571 = 66,330.
+- Gap: -25,360, or -16.1 per 1,000 residents. Class: Behind.
+
+The city lost people but its household size fell faster, so it still needed homes. Under population growth alone it read Well ahead, at 35.2.
 
 ### McDowell County, West Virginia (54047), a shrinking rural county
 
@@ -164,30 +173,34 @@ Each check shows the raw Census figures and the published result for the window 
 
 - Permitted: 43.
 - Population: 19,457 in 2019 and 17,186 in 2024, a change of -2,271.
-- Household size: 2.44. Homes needed: -2,271 / 2.44 = -931.
-- Gap: 974, or 56.7 per 1,000 residents. Class: Well ahead. Rate: 2.5 permits per 1,000, the lowest rate class.
+- Household size: 2.26 in 2019 and 2.44 in 2024. Here household size rose.
+- Homes needed: 17,186 / 2.44 - 19,457 / 2.26 = 7,043 - 8,609 = -1,566.
+- Gap: 1,609, or 93.6 per 1,000 residents. Class: Well ahead. Rate: 2.5 permits per 1,000, the lowest rate class.
 
-This shows how the measure reads a county that is losing people. Need is negative, so even a few permits put it ahead. The rate view shows how little is being built.
+This shows how the measure reads a county that is losing people. Need is negative, so even a few permits put it ahead. The rate view shows how little is being built. A small county's ACS household size carries wide survey error, and this one moved the other way from the nation.
 
 ### Austin-Round Rock-San Marcos, Texas metro (m12420)
 
-| County | Population 2019 | Population 2024 | Household size | Households |
-|---|---|---|---|---|
-| Bastrop (48021) | 94,499 | 115,937 | 2.81 | 36,868 |
-| Caldwell (48055) | 45,385 | 52,939 | 2.74 | 16,647 |
-| Hays (48209) | 232,520 | 294,339 | 2.61 | 99,849 |
-| Travis (48453) | 1,269,593 | 1,374,921 | 2.23 | 583,747 |
-| Williamson (48491) | 589,365 | 729,013 | 2.65 | 252,323 |
+| County | Population 2019 | Population 2024 | Household size 2019 | Household size 2024 | ACS households 2019 | ACS households 2024 |
+|---|---|---|---|---|---|---|
+| Bastrop (48021) | 94,499 | 115,937 | 3.22 | 2.81 | 25,571 | 36,868 |
+| Caldwell (48055) | 45,385 | 52,939 | 2.84 | 2.74 | 13,460 | 16,647 |
+| Hays (48209) | 232,520 | 294,339 | 2.81 | 2.61 | 73,437 | 99,849 |
+| Travis (48453) | 1,269,593 | 1,374,921 | 2.54 | 2.23 | 472,361 | 583,747 |
+| Williamson (48491) | 589,365 | 729,013 | 3.02 | 2.65 | 180,160 | 252,323 |
 
 - Permitted: 206,600 across the five counties.
 - Population: 2,231,362 in 2019 and 2,567,149 in 2024, a change of 335,787.
-- Household size, weighted by households: 2.4056. Homes needed: 335,787 / 2.4056 = 139,583.
-- Gap: 67,017, or 26.1 per 1,000 residents. Class: Well ahead.
+- Household size, weighted by each year's ACS households: 2.7070 in 2019 and 2.4056 in 2024.
+- Homes needed: 2,567,149 / 2.4056 - 2,231,362 / 2.7070 = 1,067,134 - 824,302 = 242,832.
+- Gap: -36,232, or -14.1 per 1,000 residents. Class: Behind.
 
 The metro need is figured once from the metro totals. It is not the sum of the five county needs.
 
 ### The nation
 
-For the window ending 2024: permitted 7,865,881, needed 3,867,173, gap 3,998,708, or 11.8 per 1,000 residents. Population in 2024 was 340,003,797.
+For the window ending 2024: population 330,226,227 in 2019 and 340,003,797 in 2024. Household size, weighted by households, 2.6219 in 2019 and 2.5284 in 2024. Homes needed: 134,476,519 - 125,950,495 = 8,526,023. Permitted 7,865,881. Gap -660,142, or -1.9 per 1,000 residents. Class: About even.
 
-For the window ending 2025: permitted 7,824,119, needed 4,036,921, gap 3,787,198, or 11.1 per 1,000 residents.
+For the window ending 2025: population 331,578,104 in 2020 and 341,784,857 in 2025. Household size 2.5486 in 2020 (the 2020 Census) and 2.5284 in 2025 (the ACS 2024 value carried forward). Homes needed: 135,180,954 - 130,102,125 = 5,078,829. Permitted 7,824,119. Gap 2,745,290, or 8.0 per 1,000 residents. Class: Ahead.
+
+The two windows differ mostly because of where household size comes from. The 2020 Census measured a smaller household size than the ACS did for 2019 and 2021. A window that starts on 2019 sees a large fall to 2024. A window that starts on the 2020 Census point sees a small one. Decision 0003 describes the household size method.

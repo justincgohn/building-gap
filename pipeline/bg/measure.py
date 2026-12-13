@@ -12,8 +12,9 @@ For a window ending in year Y (decision 0001, decision 0002):
   rate per 1,000     p / population(Y) x 1,000 (the second map view)
 
 None means not available. A window is not available if any input year is
-missing, including the household size for Y or for Y-5. The browser's site/js/measure.js uses the same formulas, and both are
-tested against shared/measure-cases.json.
+missing, including the household size for Y or for Y-5. The browser's
+site/js/measure.js uses the same formulas, and both are tested against
+shared/measure-cases.json.
 
 Missing input years. A county with no row in a permit file it should be in
 counts as zero permits that year (place_inputs). A permit year before the
