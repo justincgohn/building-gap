@@ -11,6 +11,8 @@ import {
   needTitle,
   builtTitle,
   rankTitle,
+  rankFigure,
+  ratioFigure,
   membersTitle,
 } from "../js/rules.js";
 
@@ -231,10 +233,10 @@ test("builtTitle names the largest building type in the window", () => {
     builtTitle({ end: 2024, sf: 400, u24: 100, u5: 500 }),
     "The largest share of homes permitted in 2020 to 2024 was in buildings of 5 or more units: 50%.",
   );
-  // 50.4% rounds to 50%, which is not "most".
+  // 50.8% rounds to 51%, which is "most"; 50.4% rounds to 50%, which is not.
   assert.equal(
     builtTitle({ end: 2024, sf: 400, u24: 92, u5: 508 }),
-    "The largest share of homes permitted in 2020 to 2024 was in buildings of 5 or more units: 51%.".replace("The largest share of", "Most").replace("was in", "were in"),
+    "Most homes permitted in 2020 to 2024 were in buildings of 5 or more units: 51%.",
   );
   assert.match(builtTitle({ end: 2024, sf: 400, u24: 100, u5: 504 }), /^The largest share/);
   // Fewer than five years with figures: the span names the years there are.
@@ -262,4 +264,18 @@ test("rankTitle and membersTitle", () => {
   assert.equal(membersTitle({ behind: 4, of: 4 }), "All 4 counties in this metro permitted fewer homes than their growth called for.");
   assert.equal(membersTitle({ behind: 1, of: 1 }), "The metro's one county permitted fewer homes than its growth called for.");
   assert.equal(membersTitle({ behind: 0, of: 1 }), "The metro's one county permitted at least as many homes as its growth called for.");
+});
+
+test("ratioFigure shows two decimals only when homes needed is at least 100", () => {
+  assert.equal(ratioFigure(1070, 1000), "1.07");
+  assert.equal(ratioFigure(250, 100), "2.50");
+  assert.equal(ratioFigure(50, 99), null);
+  assert.equal(ratioFigure(500, -13114), null);
+  assert.equal(ratioFigure(null, 1000), null);
+});
+
+test("rankFigure writes the rank with separators", () => {
+  assert.equal(rankFigure({ rank: 1447, of: 3142 }), "1,447th of 3,142");
+  assert.equal(rankFigure({ rank: 1, of: 387 }), "1st of 387");
+  assert.equal(rankFigure({ rank: 112, of: 387 }), "112th of 387");
 });

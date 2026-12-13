@@ -36,7 +36,8 @@ export function headingName(place) {
 }
 
 // Figures for one place and window, honoring unavailable_before.
-function figures(windows, place, key, end) {
+// off is true when the window has no usable figures.
+export function placeFigures(windows, place, key, end) {
   if (place.unavailable_before != null && place.unavailable_before > end) return { p: null, n: null, pop: null, off: true };
   const f = data.windowFor(windows, key, end);
   const off = !isNum(f.p) || !isNum(f.n) || !isNum(f.pop) || f.pop <= 0;
@@ -73,10 +74,10 @@ function totalOf(places, kind) {
   return kindTotals[kind] || 0;
 }
 
-function signedHomes(x) {
-  const shown = format.homes(Math.abs(x));
-  if (shown === "0") return "0";
-  return x > 0 ? `+${shown}` : `-${shown}`;
+// An exact signed count, so the gap adds up with permitted and needed.
+function signedCount(x) {
+  if (x === 0) return "0";
+  return x > 0 ? `+${format.count(x)}` : `-${format.count(-x)}`;
 }
 
 function figure(label, value, note) {
@@ -168,7 +169,7 @@ function build(el, key, ctx) {
     (annual) => {
       if (el.__detail !== state) return;
       state.annual = annual;
-      update(el, state, state.ctx, { animate: false, textOnly: false, builtOnly: true });
+      update(el, state, state.ctx, { animate: false, builtOnly: true });
     },
     () => {
       if (el.__detail !== state) return;
@@ -214,19 +215,32 @@ function writeText(state, ctx, f) {
   return nodes;
 }
 
-function writeFigures(state, ctx, f) {
-  const { end, meta } = ctx;
+// The key figures as {label, value, note}, DOM-free. None when off.
+// r: the place's rank among its kind, or null.
+export function figureItems(f, { end, cuts, r }) {
+  if (f.off) return [];
   const span = format.windowSpan(end);
   const g1k = gapPer1k(f.p, f.n, f.pop);
-  return [
-    figure("Homes permitted", format.count(f.p), span),
+  const items = [
+    { label: "Homes permitted", value: format.count(f.p), note: span },
     f.n < 0
-      ? figure("Homes needed", "None", `Households fell by ${format.count(-f.n)}, ${span}`)
-      : figure("Homes needed", format.count(f.n), `For household growth, ${span}`),
-    figure("Gap", signedHomes(f.p - f.n), "Permitted minus needed"),
-    figure("Gap per 1,000 residents", signed(g1k), CLASS_LABELS[classOf(g1k, meta.classes.gap)]),
-    figure("Population", format.count(f.pop), `July 1, ${end}`),
+      ? { label: "Homes needed", value: "None", note: `Households fell by ${format.count(-f.n)}, ${span}` }
+      : { label: "Homes needed", value: format.count(f.n), note: `For household growth, ${span}` },
+    { label: "Gap", value: signedCount(f.p - f.n), note: "Permitted minus needed" },
+    { label: "Gap per 1,000 residents", value: signed(g1k), note: CLASS_LABELS[classOf(g1k, cuts)] },
   ];
+  const ratio = rules.ratioFigure(f.p, f.n);
+  if (ratio != null) items.push({ label: "Homes permitted per home needed", value: ratio, note: span });
+  if (r) items.push({ label: "Rank, from furthest ahead", value: rules.rankFigure(r), note: "By gap per 1,000" });
+  items.push({ label: "Population", value: format.count(f.pop), note: `July 1, ${end}` });
+  return items;
+}
+
+function writeFigures(state, ctx, f) {
+  const { place, key } = state;
+  const { windows, places, end, meta } = ctx;
+  const r = f.off ? null : rank(key, rankValuesFor(windows, places, end, place.kind));
+  return figureItems(f, { end, cuts: meta.classes.gap, r }).map((i) => figure(i.label, i.value, i.note));
 }
 
 function drawNeed(state, ctx, animate) {
@@ -240,7 +254,7 @@ function drawNeed(state, ctx, animate) {
   needX.title.textContent = rules.needTitle({ name, rows });
   const sel = rows.find((r) => r.end === end);
   const at = sel && isNum(sel.p) && isNum(sel.n)
-    ? ` In ${format.windowLabel(end)}, it permitted ${format.count(sel.p)} homes and needed ${format.count(sel.n)}.`
+    ? ` In ${format.windowLabel(end)}, it permitted ${format.homes(sel.p)} homes and needed ${sel.n < 0 ? "none" : format.homes(sel.n)}.`
     : ` Figures are not available for ${format.windowLabel(end)}.`;
   const label = `Line chart of homes permitted and homes needed for ${place.name}, for five-year windows ending ${both[0].end} to ${both[both.length - 1].end}.${at}`;
   need.draw(needX.chart, { rows, end, label }, { animate });
@@ -323,6 +337,7 @@ function drawMembers(state, ctx) {
     h("th", { scope: "col", class: "num", text: "Homes permitted" }),
     h("th", { scope: "col", class: "num", text: "Homes needed" }),
     h("th", { scope: "col", class: "num", text: "Gap per 1,000" }),
+    h("th", { scope: "col", class: "num", text: "Population" }),
     h("th", { scope: "col", class: "members-bar-col" }, h("span", { class: "visually-hidden", text: "Gap bar" })),
   );
   const body = rows.map((r) =>
@@ -333,6 +348,7 @@ function drawMembers(state, ctx) {
       h("td", { class: "num", text: cell(r.p) }),
       h("td", { class: "num", text: cell(r.n) }),
       h("td", { class: "num", text: signed(r.gap1k) }),
+      h("td", { class: "num", text: cell(r.pop) }),
       h("td", { class: "members-bar-col" }, isNum(r.gap1k) ? bar(r.gap1k, max) : ""),
     ),
   );
@@ -349,7 +365,7 @@ function drawMembers(state, ctx) {
 function update(el, state, ctx, { animate = true, builtOnly = false } = {}) {
   state.ctx = ctx;
   state.end = ctx.end;
-  const f = figures(ctx.windows, state.place, state.key, ctx.end);
+  const f = placeFigures(ctx.windows, state.place, state.key, ctx.end);
   // The headline may name a population change only annual can supply.
   state.text.replaceChildren(...writeText(state, ctx, f));
   if (builtOnly) {

@@ -29,7 +29,7 @@
 //   the window, it names the count ranked among.
 
 import * as format from "./format.js";
-import { gap, gapPer1k, classOf, SMALL_NEED } from "./measure.js";
+import { gap, gapPer1k, classOf, ratio, SMALL_NEED } from "./measure.js";
 
 const BEHIND_MAX = 1; // classes 0 and 1
 const AHEAD_MIN = 3; // classes 3 and 4
@@ -174,10 +174,26 @@ export function builtTitle({ end, sf, u24, u5, from }) {
 }
 
 // Title of the rank strip.
+// An ordinal with thousands separators: nth(1447) is "1,447th".
+function nth(n) {
+  return format.count(n) + format.ordinal(n).replace(/^-?\d+/, "");
+}
+
+// The rank key figure: rankFigure({rank: 1447, of: 3142}) is "1,447th of 3,142".
+export function rankFigure({ rank, of }) {
+  return `${nth(rank)} of ${format.count(of)}`;
+}
+
+// Homes permitted per home needed, two decimals: "1.07". Null when homes
+// needed is under 100 (measure.ratio's gate), where the ratio means little.
+export function ratioFigure(p, n) {
+  const r = ratio(p, n);
+  return r == null ? null : r.toFixed(2);
+}
+
 export function rankTitle({ name, rank, of, kind }) {
   const plural = KIND_PLURAL[kind] || "places";
-  const nth = format.count(rank) + format.ordinal(rank).replace(/^-?\d+/, "");
-  return `${name} ranks ${nth} of ${format.count(of)} ${plural} by gap per 1,000, counting from the furthest ahead.`;
+  return `${name} ranks ${nth(rank)} of ${format.count(of)} ${plural} by gap per 1,000, counting from the furthest ahead.`;
 }
 
 // Title of a metro's county table. behind: counties with homes permitted
