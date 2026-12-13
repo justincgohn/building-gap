@@ -10,7 +10,16 @@ Every file is public. The pipeline fetches each once through `bg.http.fetch` and
 - Then eight groups of three columns (buildings, units, value). Groups 1 to 4 are 1-unit, 2-units, 3-4 units and 5+ units, imputed to cover places that did not report. Groups 5 to 8 repeat the four sizes with reported figures only ("rep"). The reader uses units from groups 1 to 4, at columns 7, 10, 13 and 16.
 - A county with no permit-issuing office has no row in any year. About 70 current counties never appear.
 - Rows with county code `000` are state "Balance of State" or "Unorganized Territory" rows (Alaska to 2014, Maine, Michigan, Montana, New Mexico, Oregon). They are dropped.
-- Connecticut rows use the eight counties through 2022 and the nine planning regions from 2023.
+- Connecticut rows use the eight counties through 2022 and the nine planning regions from 2023. The county rows are dropped. For 2000 to 2022 the regions are summed from the town rows of the place files (next section).
+
+## Building Permits Survey, Connecticut place files
+
+- URL: `https://www2.census.gov/econ/bps/Place/Northeast%20Region/ne<YYYY>a.txt`, 2000 to 2022 checked. Cache key `bps/ne<YYYY>a.txt`.
+- Same three header lines. 173 Connecticut rows a year (174 in 2000 to 2004, 172 in 2022): towns, plus the City of Groton and boroughs that issue their own permits.
+- Two layouts. 2000 to 2006 (37 columns): column 2 is the 6-digit place ID, 13 the place name, units at 15, 18, 21, 24. 2007 on (40 columns, header has `FIPS MCD`): column 6 is the Census town code, 16 the name, units at 18, 21, 24, 27. Groups are 1-unit, 2-units, 3-4 units, 5+ units, then the same four with `rep` figures, which are not used.
+- The place ID in column 2 is the same in every year. Checked 2000 to 2022: no ID changes its town code. Rows sharing a town code (Groton town, City of Groton, Groton Long Point borough) are added together.
+- 2000 to 2004 have Bantam borough (ID 017000), which is not in later files and has no town code. It reports zero in each year.
+- Checked: the nine regions summed from these files equal the sum of the county file's Connecticut rows in every year 2000 to 2022, in all four size groups.
 
 ## Population estimates
 
@@ -24,6 +33,8 @@ Each year comes from one file.
 
 - The Census publishes no totals file for the 2010 to 2020 intercensal series. The `cc-est2020int-*` files are the only county files in that folder. The age-and-sex file is the smallest.
 - Checked: Autauga County July 1 values run 54,828 (2010) to 58,251 (2019) in the intercensal file and 54,761 to 55,769 in the old postcensal file, so the intercensal file has the upward revision toward the 2020 census.
+- Connecticut regions before 2020 are sums of town rows (`SUMLEV` 061, state 09, 169 towns). 2000 to 2009: `popest/datasets/2000-2010/intercensal/cities/sub-est00int.csv` (`COUSUB` is the town code, `COUNTY` the old county). 2010 to 2019: `popest/datasets/2010-2020/cities/SUB-EST2020_ALL.csv`, vintage 2020, because no intercensal subcounty file exists for the 2010s. The town rows add up to the state row in both files. They match the intercensal county total exactly for 2000 to 2009 and run 0.03 percent (2010) to 1.14 percent (2019) below it. Not rescaled.
+- Town to region: `https://www2.census.gov/geo/docs/maps-data/data/gazetteer/2022_Gazetteer/2022_gaz_cousubs_09.txt`, cache key `ct/gaz_cousubs_09.txt`. Tab separated. GEOID is state (2) + region (3) + town code (5). 169 towns, plus one "County subdivisions not defined" water row per region, which is skipped. Region sizes: 110 has 38 towns, 160 has 21, 140, 180 and 190 have 19, 130 has 17, 150 has 16, 170 has 15, 120 has 6.
 - Latest vintage is 2025. When a 2026 file appears, change `URL_2020S` and the cache key in `popest.py`.
 
 ## Household size and households
@@ -40,6 +51,7 @@ The Census Data API, `https://api.census.gov/data/<path>?get=NAME,<variables>&fo
 - Every variable name was confirmed in that dataset's `variables.json` (which needs no key).
 - 2020 DHC has no average-size variable. `H8_001N` is "total population in occupied housing units" and `H9_001N` is the household total, so size is their ratio.
 - ACS 5-year files exist through 2024. The 2025 file returned 404.
+- Connecticut regions appear in the API from ACS 2023. Before that Connecticut is in its eight old counties. The reader keeps those rows and builds the regions from them with the population shares of each region in each old county (method in decision 0005 and the `households.py` docstring). It has been tested on hand-made tables only, because of the key.
 - ACS marks missing values with large negative numbers. They are skipped.
 - **A key is now required.** On 2026-12-13 a request with no key got a 302 to `missing_key.html`, even for one state. The reader adds `&key=` from the `CENSUS_API_KEY` environment variable when set. The key is free, comes by email from the Census, and is never stored in the repo or the cache. No household table has been fetched yet for that reason.
 

@@ -6,11 +6,14 @@ FIPS, county FIPS, region, division and county name. Then four groups of
 three (bldgs, units, value): 1-unit, 2-units, 3-4 units, 5+ units, all
 imputed to cover non-reporters. Four more groups follow with reported-only
 figures ("rep"). This reader uses units from the imputed groups.
+
+Connecticut's planning regions are in this file from 2023. For earlier years
+they come from the place files (bg.ctregions).
 """
 
 from __future__ import annotations
 
-from bg import geography, http
+from bg import ctregions, geography, http
 
 URL = "https://www2.census.gov/econ/bps/County/co{year}a.txt"
 
@@ -39,4 +42,9 @@ def parse(text: str, year: int) -> dict[str, dict[str, int]]:
 
 def read_year(year: int) -> dict[str, dict[str, int]]:
     body = http.fetch(URL.format(year=year), cache_key=f"bps/co{year}a.txt")
-    return parse(body.decode("latin-1"), year)
+    out = parse(body.decode("latin-1"), year)
+    if year < geography.CT_REGION_FROM:
+        # The county file has Connecticut's old counties, which parse() drops.
+        # The planning regions are summed from the town rows in the place file.
+        out.update(ctregions.read_permits(year))
+    return out

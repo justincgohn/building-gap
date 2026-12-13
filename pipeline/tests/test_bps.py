@@ -63,7 +63,28 @@ def test_read_year_uses_cache_key(monkeypatch):
         return (FIX / "bps_2012_sample.txt").read_bytes()
 
     monkeypatch.setattr(http, "fetch", fake_fetch)
+    monkeypatch.setattr(bps.ctregions, "read_permits", lambda year: {})
     out = bps.read_year(2012)
     assert seen["url"] == "https://www2.census.gov/econ/bps/County/co2012a.txt"
     assert seen["key"] == "bps/co2012a.txt"
     assert "48453" in out
+
+
+def test_read_year_before_2023_adds_planning_regions_from_towns(monkeypatch):
+    co = (FIX / "bps_2012_sample.txt").read_bytes()
+    monkeypatch.setattr(bps.ctregions, "read_permits", lambda year: {"09110": {"sf": 7, "u2": 0, "u34": 0, "u5": 0}})
+    monkeypatch.setattr(http, "fetch", lambda url, cache_key=None, **kw: co)
+    out = bps.read_year(2012)
+    assert out["09110"]["sf"] == 7
+    assert "09001" not in out
+
+
+def test_read_year_2023_uses_the_county_file_regions_only(monkeypatch):
+    co = (FIX / "bps_2023_sample.txt").read_bytes()
+
+    def boom(year):
+        raise AssertionError("town files are not needed from 2023")
+
+    monkeypatch.setattr(bps.ctregions, "read_permits", boom)
+    monkeypatch.setattr(http, "fetch", lambda url, cache_key=None, **kw: co)
+    assert "09110" in bps.read_year(2023)

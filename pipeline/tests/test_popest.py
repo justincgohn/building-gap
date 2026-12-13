@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from bg import http, popest
+from bg import ctregions, http, popest
 
 FIX = Path(__file__).parent / "fixtures"
 
@@ -63,7 +63,7 @@ def test_popest_renames_and_drops():
     assert "02261" not in out  # Valdez-Cordova: split in 2019, cannot allocate
     assert "09001" not in out  # Connecticut counties
     assert min(out["02063"]) == 2010  # Chugach: only the 2010s and later series are split
-    assert out["09110"][2020] > 0 and min(out["09110"]) == 2020
+    assert out["09110"][2020] > 0
 
 
 def test_read_all_fetches_three_files(monkeypatch):
@@ -71,6 +71,11 @@ def test_read_all_fetches_three_files(monkeypatch):
         ("pop/co-est00int-tot.csv", "pop/cc-est2020int-agesex-all.csv", "pop/co-est2025-alldata.csv"),
         _texts(),
     ))
+    texts.update({
+        "ct/gaz_cousubs_09.txt": (FIX / "ct_gazetteer_sample.txt").read_text(),
+        "pop/sub-est00int.csv": (FIX / "subest_2000s_sample.csv").read_text(),
+        "pop/SUB-EST2020_ALL.csv": (FIX / "subest_2010s_sample.csv").read_text(),
+    })
     seen = []
 
     def fake_fetch(url, cache_key=None, **kw):
@@ -81,3 +86,60 @@ def test_read_all_fetches_three_files(monkeypatch):
     out = popest.read_all()
     assert sorted(seen) == sorted(texts)
     assert out["48453"][2025] > 0
+    assert min(out["09110"]) == 2000  # Connecticut regions rebuilt from towns
+
+
+def _gaz():
+    return ctregions.parse_gazetteer((FIX / "ct_gazetteer_sample.txt").read_text())
+
+
+def _towns():
+    s00 = (FIX / "subest_2000s_sample.csv").read_text(encoding="latin-1")
+    s10 = (FIX / "subest_2010s_sample.csv").read_text(encoding="latin-1")
+    return popest.merge_towns(popest.parse_towns_2000s(s00, _gaz()), popest.parse_towns_2010s(s10, _gaz()))
+
+
+def _raw(name, cousub, col):
+    import csv
+    for row in csv.DictReader(open(FIX / name, encoding="latin-1")):
+        if row["SUMLEV"] == "061" and row["COUSUB"] == cousub:
+            return int(row[col])
+
+
+def test_town_population_sums_by_region_and_keeps_old_county():
+    towns = _towns()
+    # Capitol region: Andover (Tolland, 09013) and Avon (Hartford, 09003)
+    cap = towns["09110"][2005]
+    assert cap == {
+        "09013": _raw("subest_2000s_sample.csv", "01080", "POPESTIMATE2005"),
+        "09003": _raw("subest_2000s_sample.csv", "02060", "POPESTIMATE2005"),
+    }
+    # Southeastern region: Groton and Stonington, both New London County
+    assert towns["09180"][2015] == {
+        "09011": _raw("subest_2010s_sample.csv", "34250", "POPESTIMATE2015")
+        + _raw("subest_2010s_sample.csv", "73770", "POPESTIMATE2015")
+    }
+
+
+def test_town_years_come_from_one_file_each():
+    towns = _towns()
+    assert sorted(towns["09110"]) == list(range(2000, 2021))
+    # 2010 is the 2010s file's figure, not the 2000s file's POPESTIMATE2010
+    assert towns["09110"][2010]["09013"] == _raw("subest_2010s_sample.csv", "01080", "POPESTIMATE2010")
+
+
+def test_town_population_ignores_non_town_rows():
+    towns = _towns()
+    total = sum(sum(v.values()) for v in (r[2005] for r in towns.values()))
+    assert total == sum(_raw("subest_2000s_sample.csv", c, "POPESTIMATE2005")
+                        for c in ("01080", "02060", "01220", "73770", "34250", "57320", "43370"))
+
+
+def test_region_series_added_for_years_before_2020_only():
+    s20 = popest.parse_2020s(_texts()[2])
+    base = popest.stitch(popest.parse_2000s(_texts()[0]), popest.parse_2010s(_texts()[1]), s20)
+    out = popest.stitch(popest.parse_2000s(_texts()[0]), popest.parse_2010s(_texts()[1]), s20,
+                        ct=popest.region_totals(_towns()))
+    assert out["09110"][2005] == sum(_towns()["09110"][2005].values())
+    assert out["09110"][2020] == base["09110"][2020]  # 2020 on stays with the county file
+    assert 2019 in out["09110"] and 2019 not in base["09110"]

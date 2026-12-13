@@ -34,7 +34,7 @@ def test_geography_connecticut_planning_regions():
         assert geography.to_2023(fips, 2022) is None
     for fips in ("09110", "09120", "09130", "09140", "09150", "09160", "09170", "09180", "09190"):
         assert geography.to_2023(fips, 2024) == fips
-        assert geography.first_year(fips) == 2023
+        assert geography.first_year(fips) == 2000  # rebuilt from towns
 
 
 def test_old_alaska_areas_cannot_be_allocated():
@@ -63,7 +63,7 @@ def test_first_year_for_split_counties():
 def test_first_end_year_needs_five_permit_years():
     assert geography.first_end_year("48453") == 2005
     assert geography.first_end_year("08014") == 2007
-    assert geography.first_end_year("09110") == 2027
+    assert geography.first_end_year("09110") == 2005  # rebuilt from towns
 
 
 def test_cases_have_required_fields():
@@ -72,3 +72,8 @@ def test_cases_have_required_fields():
         assert set(case) >= {"old", "new", "from_year", "kind", "note"}
         assert case["kind"] in {"merge", "split", "rename", "replace"}
         assert case["note"]
+
+
+def test_connecticut_regions_start_in_the_normal_first_window():
+    for fips in ("09110", "09190"):
+        assert geography.first_end_year(fips) == 2005

@@ -17,6 +17,16 @@ begins late, such as a Connecticut planning region) the first values carry back.
 The API now sends a request without a key to a "Missing Key" page. Set
 CENSUS_API_KEY in the environment (a free key, never stored in the repo) and
 it is added to the request. The key is not part of the cache key.
+
+Connecticut planning regions. The county tables list the regions only from
+ACS 2023. Before that Connecticut is in its eight old counties. For those years
+a region's average size is the average of the old counties' sizes, weighted by
+the region's population in each old county (from the town population sums), and
+its households are that population divided by each county's size:
+  households = sum over old counties of (region population there / county size)
+  size       = region population / households
+Where the region has its own ACS point, that wins. Weights for years after 2020
+use 2020 and weights before 2000 are not needed.
 """
 
 from __future__ import annotations
@@ -25,7 +35,7 @@ import json
 import os
 from typing import Iterable
 
-from bg import config, geography, http
+from bg import config, geography, http, popest
 
 API = "https://api.census.gov/data"
 
@@ -70,12 +80,15 @@ def parse_api(
     count: str,
     size: str | None = None,
     pop: str | None = None,
+    ct_counties: bool = False,
 ) -> dict[str, tuple[float, int]]:
     """Rows from one API table to 2023 FIPS -> (average size, households).
 
     Give `size` for a table with an average, or `pop` (population in
     households) to compute it. Old places that merge are combined with
-    households as weights.
+    households as weights. With `ct_counties` the rows are instead the
+    Connecticut counties, kept under their own old codes (they have no place in
+    the 2023 set; the region step uses them).
     """
     table = json.loads(rows) if isinstance(rows, str) else rows
     header = table[0]
@@ -91,7 +104,11 @@ def parse_api(
             if average is None:
                 continue
             people = average * households
-        fips = geography.to_2023(row[index["state"]] + row[index["county"]], year)
+        old = row[index["state"]] + row[index["county"]]
+        if ct_counties:
+            fips = old if old in geography.CT_COUNTIES else None
+        else:
+            fips = geography.to_2023(old, year)
         if fips is None:
             continue
         acc = totals.setdefault(fips, [0.0, 0.0])
@@ -109,6 +126,29 @@ def combine_points(acs: Points, census: Points) -> Points:
     out: Points = {f: dict(by_year) for f, by_year in acs.items()}
     for fips, by_year in census.items():
         out.setdefault(fips, {}).update(by_year)
+    return out
+
+
+def derive_regions(ct_points: Points, weights: popest.Towns) -> Points:
+    """Planning region points from old Connecticut county points.
+
+    `weights`: region -> year -> old county -> population. A point year with no
+    weights uses the nearest year that has them. A region-year is skipped if
+    any old county the region draws on has no point that year.
+    """
+    out: Points = {}
+    for region, by_year in weights.items():
+        have = sorted(by_year)
+        for year in sorted({y for by in ct_points.values() for y in by}):
+            near = min(have, key=lambda y: (abs(y - year), y))
+            shares = by_year[near]
+            sizes = {c: ct_points.get(c, {}).get(year) for c in shares}
+            if any(p is None for p in sizes.values()):
+                continue
+            people = sum(shares.values())
+            homes = sum(shares[c] / sizes[c][0] for c in shares)
+            if homes > 0:
+                out.setdefault(region, {})[year] = (_round(people / homes), round(homes))
     return out
 
 
@@ -138,14 +178,24 @@ def fill(points: Points, years: Iterable[int]) -> Points:
     return out
 
 
-def read_all(years: Iterable[int], acs_last: int = 2024) -> Points:
-    """FIPS -> year -> (average size, households), for every year asked."""
+def read_all(years: Iterable[int], acs_last: int = 2024, ct_weights: popest.Towns | None = None) -> Points:
+    """FIPS -> year -> (average size, households), for every year asked.
+
+    `ct_weights` is the Connecticut town population by region, year and old
+    county (popest.read_towns()); None reads it.
+    """
     years = list(years)
+    if ct_weights is None:
+        ct_weights = popest.read_towns()
     acs: Points = {}
+    ct_old: Points = {}
     for ay in range(2009, acs_last + 1):
         table = get_json(f"{ay}/acs/acs5", "B25010_001E,B11001_001E", f"census/acs5_{ay}_county.json")
         for fips, point in parse_api(table, year=ay, size="B25010_001E", count="B11001_001E").items():
             acs.setdefault(fips, {})[ay] = point
+        for fips, point in parse_api(table, year=ay, size="B25010_001E", count="B11001_001E",
+                                     ct_counties=True).items():
+            ct_old.setdefault(fips, {})[ay] = point
     census: Points = {}
     sources = (
         (2000, "2000/dec/sf1", "P017001,P015001", dict(size="P017001", count="P015001")),
@@ -156,4 +206,9 @@ def read_all(years: Iterable[int], acs_last: int = 2024) -> Points:
         table = get_json(path, variables, f"census/dec_{cy}_county.json")
         for fips, point in parse_api(table, year=cy, **kw).items():
             census.setdefault(fips, {})[cy] = point
-    return fill(combine_points(acs, census), years)
+        for fips, point in parse_api(table, year=cy, ct_counties=True, **kw).items():
+            ct_old.setdefault(fips, {})[cy] = point
+    points = combine_points(acs, census)
+    # ct_old was filled in the same order, so a census year already beat the ACS year.
+    ct_points = ct_old
+    return fill(combine_points(derive_regions(ct_points, ct_weights), points), years)

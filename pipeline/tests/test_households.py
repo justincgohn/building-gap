@@ -111,10 +111,77 @@ def test_read_all_builds_points_and_fills(monkeypatch):
         return [["NAME", "B25010_001E", "B11001_001E", "state", "county"], ["x", "2.5", "250", "48", "453"]]
 
     monkeypatch.setattr(households, "get_json", fake_get)
-    out = households.read_all(range(2000, 2026), acs_last=2024)
+    out = households.read_all(range(2000, 2026), acs_last=2024, ct_weights={})
     assert out["48453"][2000] == (2.0, 100)
     assert out["48453"][2010] == (3.0, 200)  # census wins over ACS
     assert out["48453"][2020] == (2.0, 300)
     assert out["48453"][2024] == (2.5, 250)
     assert out["48453"][2025] == (2.5, 250)  # carried forward
     assert out["48453"][2005][0] == pytest.approx(2.0 + 0.5 * 5 / 9, abs=1e-4)  # 2000 census to 2009 ACS
+
+
+# The Census API needs a key, so these tables are small hand-made tables in the
+# API's layout, not cuts from the real tables.
+def _ct_table():
+    return [["NAME", "B25010_001E", "B11001_001E", "state", "county"],
+            ["Tolland County", "2.6", "1000", "09", "013"],
+            ["Hartford County", "2.4", "4000", "09", "003"],
+            ["Travis County", "2.5", "100", "48", "453"]]
+
+
+def test_parse_api_can_keep_connecticut_counties_under_their_own_code():
+    out = households.parse_api(_ct_table(), year=2015, size="B25010_001E", count="B11001_001E", ct_counties=True)
+    assert out == {"09013": (2.6, 1000), "09003": (2.4, 4000)}
+    plain = households.parse_api(_ct_table(), year=2015, size="B25010_001E", count="B11001_001E")
+    assert set(plain) == {"48453"}  # the default still drops them
+
+
+def test_regions_get_a_population_weighted_old_county_size():
+    # Region 09110: 3,000 people in Tolland (size 2.6) and 9,000 in Hartford (size 2.4).
+    weights = {"09110": {2015: {"09013": 3000, "09003": 9000}}}
+    points = {"09013": {2015: (2.6, 1000)}, "09003": {2015: (2.4, 4000)}}
+    out = households.derive_regions(points, weights)
+    households_ = 3000 / 2.6 + 9000 / 2.4
+    assert out["09110"][2015][1] == round(households_)
+    assert out["09110"][2015][0] == pytest.approx(12000 / households_, abs=1e-6)
+    assert 2.4 < out["09110"][2015][0] < 2.6
+
+
+def test_region_weights_use_the_nearest_year_available():
+    weights = {"09110": {2019: {"09013": 1000}, 2020: {"09013": 2000}}}
+    points = {"09013": {2022: (2.5, 10)}}
+    out = households.derive_regions(points, weights)
+    assert out["09110"][2022][1] == 800  # 2,000 people / 2.5, from the 2020 weights
+
+
+def test_a_region_year_missing_an_old_county_is_skipped():
+    weights = {"09110": {2015: {"09013": 3000, "09003": 9000}}}
+    out = households.derive_regions({"09013": {2015: (2.6, 1000)}}, weights)
+    assert "09110" not in out
+
+
+def test_regions_own_points_beat_derived_points():
+    derived = {"09110": {2022: (2.5, 100), 2023: (2.5, 100)}}
+    own = {"09110": {2023: (2.4, 90)}}
+    out = households.combine_points(derived, own)
+    assert out["09110"] == {2022: (2.5, 100), 2023: (2.4, 90)}
+
+
+def test_read_all_builds_connecticut_regions_from_old_counties(monkeypatch):
+    def fake_get(path, get, cache_key):
+        if path.startswith("2023/acs/acs5"):  # the first ACS file with planning regions
+            return [["NAME", "B25010_001E", "B11001_001E", "state", "county"], ["x", "2.2", "500", "09", "110"]]
+        if path == "2010/dec/sf1":
+            return [["NAME", "H012001", "P018001", "state", "county"], ["x", "2.5", "1000", "09", "013"]]
+        if path == "2000/dec/sf1":
+            return [["NAME", "P017001", "P015001", "state", "county"]]
+        if path == "2020/dec/dhc":
+            return [["NAME", "H8_001N", "H9_001N", "state", "county"]]
+        return [["NAME", "B25010_001E", "B11001_001E", "state", "county"]]
+
+    monkeypatch.setattr(households, "get_json", fake_get)
+    weights = {"09110": {2010: {"09013": 5000}}}
+    out = households.read_all(range(2009, 2025), acs_last=2024, ct_weights=weights)
+    assert out["09110"][2010] == (2.5, 2000)  # derived: 5,000 people at size 2.5
+    assert out["09110"][2023] == (2.2, 500)  # the region's own ACS point wins
+    assert out["09110"][2009] == (2.5, 2000)  # carried back

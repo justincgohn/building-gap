@@ -15,7 +15,7 @@ All data and the map use the 2023 county and Connecticut planning region set.
 - Map shapes: the Census cartographic boundary file for 2023, counties at 1:20m (`cb_2023_us_county_20m.zip`), simplified with mapshaper into TopoJSON with a `states` mesh. This replaces `us-atlas` from spec section 7.1. Same publisher, same projection.
 - A county that merged into a current county is added to it for all years.
 - A current county split out of an old one shows "not available" for windows that need years before the split.
-- Connecticut planning regions show "not available" where the source series lacks them.
+- Connecticut planning regions are rebuilt from towns for the years before the Census files carry them (see the Connecticut case below), so they are available from the first window.
 - A place that is "not available" for a window is left out of that window's rankings and percentiles.
 
 ## Cases found
@@ -40,7 +40,12 @@ Split, so the new places start later:
 
 Replaced, Connecticut:
 
-- The eight counties (09001 to 09015) were replaced by nine planning regions (09110 to 09190). No county falls inside one region. The permit file uses regions from 2023, and the 2020 population vintage from 2020, but the 2021 and 2022 permit rows are on counties. The first window with five permit years on regions would end in 2027, so the nine regions are unavailable in every window the data supports today. The old counties are not shown. The five Connecticut metros are unavailable for the same reason.
+- The eight counties (09001 to 09015) were replaced by nine planning regions (09110 to 09190). No county falls inside one region, so the old counties have no place in the 2023 set and are not shown. A region is made of whole towns, so the regions are rebuilt for the early years from town data.
+- Permits: from 2023 the county file lists the regions. For 2000 to 2022 the regions are the sum of the Connecticut rows in the Northeast place files (`ne<YYYY>a.txt`). Places inside a town (the City of Groton, boroughs) share the town's code and are added to it. 2007 on has the Census town code in the file. 2000 to 2006 have none, so the town code comes from the same 6-digit place ID in the 2007 file. One place has no code that way: Bantam borough in 2000 to 2004. It reported zero permits in each of those years and is skipped. A place with permits and no code stops the build. Check: the nine regions sum to the Connecticut county rows exactly, in every year from 2000 to 2022.
+- Population: 2000 to 2009 is the sum of the town rows of the 2000s intercensal subcounty file, which matches the county file's Connecticut total exactly. 2010 to 2019 is the sum of the town rows of the vintage 2020 subcounty file, because the Census publishes no intercensal subcounty file for the 2010s. It runs 0.03 percent under the intercensal county total in 2010 and 1.14 percent under in 2019 (the intercensal file revises up toward the 2020 census). It is not rescaled. 2020 on comes from the county file, which already has regions.
+- Town to region: the 2022 Census Gazetteer county subdivision file for Connecticut (169 towns). The region code sits in the county position of the GEOID. Nothing is typed by hand.
+- Households: the household API tables list Connecticut in old counties until ACS 2023. For those years a region's average size is the average of the old counties' sizes weighted by the region's population in each old county, and its households are that population divided by each county's size. The region's own ACS figure replaces it from 2023. This assumes the part of a county that lies in a region lives like the county as a whole.
+- The nine regions and the five Connecticut metros start in the first window, the one ending in 2005.
 
 Dropped, not places:
 

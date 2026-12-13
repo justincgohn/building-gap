@@ -21,7 +21,8 @@ STATES = frozenset(
 CT_COUNTIES = ("09001", "09003", "09005", "09007", "09009", "09011", "09013", "09015")
 CT_REGIONS = ("09110", "09120", "09130", "09140", "09150", "09160", "09170", "09180", "09190")
 
-# First permit year for the Connecticut planning regions in the Building Permits Survey.
+# First year the permit county file lists the planning regions. Before that
+# the regions are summed from towns (bg.ctregions).
 CT_REGION_FROM = 2023
 
 
@@ -65,14 +66,15 @@ CASES: list[dict] = [
         for parent in ("08001", "08013", "08059", "08123")
     ),
     *(
-        _case(old, None, CT_REGION_FROM, "replace",
-              "Connecticut replaced its counties with planning regions. Permits move to the regions in 2023 "
-              "and population in 2020. No county maps onto a region, so the old county has no 2023 place.")
+        _case(old, None, config.FIRST_YEAR, "replace",
+              "Connecticut replaced its counties with planning regions. No county maps onto a region, so the "
+              "old county has no 2023 place. The regions are rebuilt from towns for 2000 to 2022.")
         for old in CT_COUNTIES
     ),
     *(
-        _case(None, new, CT_REGION_FROM, "replace",
-              "Connecticut planning region. Permits start in 2023, population in 2020.")
+        _case(None, new, config.FIRST_YEAR, "replace",
+              "Connecticut planning region. Permits and population are summed from towns for 2000 to 2022 "
+              "and 2000 to 2019; the county files carry the regions after that.")
         for new in CT_REGIONS
     ),
 ]
