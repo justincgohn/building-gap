@@ -20,3 +20,11 @@ credentials*.json
 token*.json
 secrets.toml
 service-account*.json
+
+# Effective Date kit
+.venv/
+.pytest_cache/
+site/data/v/.*.tmp/
+
+# Working notes, never committed
+.superpowers/
