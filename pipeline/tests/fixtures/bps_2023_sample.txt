@@ -1,0 +1,7 @@
+Survey,FIPS,FIPS,Region,Division,County,,1-unit,,,2-units,,,3-4 units,,,5+ units,,,1-unit rep,,,2-units rep,,,3-4 units rep,,, 5+units rep
+Date,State,County,Code,Code,Name,Bldgs,Units,Value,Bldgs,Units,Value,Bldgs,Units,Value,Bldgs,Units,Value,Bldgs,Units,Value,Bldgs,Units,Value,Bldgs,Units,Value,Bldgs,Units,Value
+ 
+2023,02,063,4,9,Chugach Census Area           ,9,9,2298646,0,0,0,0,0,0,0,0,0,3,3,550000,0,0,0,0,0,0,0,0,0
+2023,08,014,4,8,Broomfield County             ,119,119,34982651,0,0,0,11,39,9221965,52,1119,220883978,119,119,34982651,0,0,0,11,39,9221965,52,1119,220883978
+2023,09,110,1,1,Capitol Planning Region       ,443,443,124518335,9,18,3720850,8,31,4158466,61,1351,199949087,396,396,112233157,9,18,3720850,8,31,4158466,61,1351,199949087
+2023,09,120,1,1,Greater Bridgeport Planning Re,94,94,43429566,10,20,1800000,0,0,0,1,100,9236630,94,94,43429566,10,20,1800000,0,0,0,1,100,9236630

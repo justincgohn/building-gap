@@ -1,0 +1,6 @@
+Survey,FIPS,FIPS,Region,Division,County,,1-unit,,,2-units,,,3-4 units,,,5+ units,,,1-unit rep,,,2-units rep,,,3-4 units rep,,, 5+units rep
+Date,State,County,Code,Code,Name,Bldgs,Units,Value,Bldgs,Units,Value,Bldgs,Units,Value,Bldgs,Units,Value,Bldgs,Units,Value,Bldgs,Units,Value,Bldgs,Units,Value,Bldgs,Units,Value
+ 
+2001,08,013,4,8,Boulder County                ,1916,1916,298163742,22,44,4739598,12,44,3802296,102,1317,67247061,1916,1916,298163742,22,44,4739598,12,44,3802296,102,1317,67247061
+2001,51,005,3,5,Alleghany County              ,29,29,2209000,0,0,0,0,0,0,0,0,0,29,29,2209000,0,0,0,0,0,0,0,0,0
+2001,51,560,3,5,Clifton Forge (Independent Cit,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0

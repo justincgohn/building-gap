@@ -1,0 +1,387 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Methodology: The Building Gap</title>
+  <meta name="description" content="How The Building Gap measures homes permitted against homes needed, and where the data comes from.">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#f6f1e7" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#16150f" media="(prefers-color-scheme: dark)">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="vendor/fonts/SourceSerif4-Regular.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/print.css" media="print">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <div class="page">
+    <p class="topline">
+      <a class="topline-author" href="https://justingohn.com">Justin C Gohn CRE MAI</a>
+      <span class="topline-sep" aria-hidden="true">·</span>
+      <a href="https://justingohn.com/builds.html">Builds</a>
+    </p>
+
+    <header class="masthead">
+      <div class="masthead-inner">
+        <div>
+          <p class="wordmark"><a href="./">The Building Gap</a></p>
+          <p class="dek">Is America building enough homes for its growth?</p>
+        </div>
+      </div>
+    </header>
+
+    <main id="main" tabindex="-1">
+      <header class="page-head">
+        <h1>Methodology and sources</h1>
+        <p class="dek">How each figure is built, and where the data comes from.</p>
+      </header>
+
+      <div class="prose">
+        <p>This page says how every figure on The Building Gap is built. It is written for appraisers, planners, lenders and reporters who need to cite a figure and defend it.</p>
+        <p>The same text is kept in <a href="https://github.com/justincgohn/building-gap/blob/main/docs/methodology.md">docs/methodology.md</a> in the code repository. Field-level detail for every published file is in <a href="https://github.com/justincgohn/building-gap/blob/main/docs/data-dictionary.md">docs/data-dictionary.md</a>. Full source addresses are in <a href="https://github.com/justincgohn/building-gap/blob/main/docs/data-sources.md">docs/data-sources.md</a>. The reasons for each choice are in the decision records in <a href="https://github.com/justincgohn/building-gap/tree/main/docs/decisions">docs/decisions</a>.</p>
+        <p>The data on this page was built on <span data-meta="generated">December 13, 2026</span>. Permits and population run through <span data-meta="data_through.bps">2025</span>. Household size runs through <span data-meta="data_through.acs">2024</span>.</p>
+      </div>
+
+      <nav class="toc" aria-labelledby="toc-title">
+        <h2 id="toc-title">Contents</h2>
+        <ol>
+          <li><a href="#measure">The measure</a></li>
+          <li><a href="#window">The window</a></li>
+          <li><a href="#household-size">Household size</a></li>
+          <li><a href="#classes">Classes</a></li>
+          <li><a href="#metros">Metros and the nation</a></li>
+          <li><a href="#geography">Geography</a></li>
+          <li><a href="#limits">Limits</a></li>
+          <li><a href="#sentences">Sentence rules</a></li>
+          <li><a href="#sources">Sources</a></li>
+          <li><a href="#cite">How to cite</a></li>
+        </ol>
+      </nav>
+
+      <div class="prose">
+        <h2 id="measure">The measure</h2>
+
+        <p>The site compares two numbers for a place and a five-year window: the homes it permitted, and the homes its household growth called for. The difference is the gap.</p>
+
+        <p>For a window ending in year Y:</p>
+
+        <div class="table-scroll" tabindex="0" role="region" aria-label="Table, scrolls sideways">
+        <table class="data-table">
+          <caption>The figures and how each is worked out</caption>
+          <thead>
+            <tr><th scope="col">Figure</th><th scope="col">How it is worked out</th></tr>
+          </thead>
+          <tbody>
+            <tr><th scope="row">Homes permitted (p)</th><td>All housing units authorized by building permit in the years Y-4 through Y, all structure types.</td></tr>
+            <tr><th scope="row">Homes needed (n)</th><td>Population in Y ÷ household size in Y, minus population in Y-5 ÷ household size in Y-5. Rounded once, at the end, to a whole number, half away from zero.</td></tr>
+            <tr><th scope="row">Gap</th><td>p − n. Above zero means more homes were permitted than growth called for. Below zero means fewer.</td></tr>
+            <tr><th scope="row">Gap per 1,000 residents</th><td>Gap ÷ population in Y × 1,000.</td></tr>
+            <tr><th scope="row">Homes permitted per home needed</th><td>p ÷ n. Shown only when n is 100 or more.</td></tr>
+            <tr><th scope="row">Permits per 1,000 residents</th><td>p ÷ population in Y × 1,000. The second map view.</td></tr>
+          </tbody>
+        </table>
+        </div>
+
+        <p>Homes needed counts households, not people. It counts new people, and people already there who now live in smaller households. If household size did not change, it equals the population change divided by household size. It can be below zero, when a place lost households.</p>
+
+        <p>Gap per 1,000 residents is the map's measure and the basis for every ranking. Dividing by population lets a county of 5,000 people sit beside a county of 5 million.</p>
+
+        <p>The ratio of homes permitted to homes needed is left out when n is under 100. A small or negative n makes the ratio swing wildly or lose its meaning.</p>
+
+        <p>A detail view carries a small-number note when the population is under 10,000 or homes needed is between -100 and 100. In those places a few permits move the figures a lot.</p>
+
+        <h3 id="worked-example">A worked example</h3>
+
+        <p>Travis County, Texas, in the five years through 2024:</p>
+        <ul>
+          <li>Homes permitted, 2020 to 2024: <span data-window="48453 p 2024">122,170</span>.</li>
+          <li>Homes needed: <span data-window="48453 n 2024">116,717</span>.</li>
+          <li>Gap: <span data-window="48453 gap 2024">5,453</span> homes.</li>
+          <li>Population on July 1, 2024: <span data-window="48453 pop 2024">1,374,921</span>.</li>
+          <li>Gap per 1,000 residents: <span data-window="48453 gap1k 2024">4.0</span>. That falls in About even.</li>
+          <li>Homes permitted per home needed: <span data-window="48453 ratio 2024">1.05</span>.</li>
+        </ul>
+
+        <p>For the United States in the same window, homes permitted were <span data-window="us p 2024">7,865,881</span> and homes needed were <span data-window="us n 2024">8,526,485</span>. The gap is <span data-window="us gap 2024">-660,604</span>, or <span data-window="us gap1k 2024">-1.9</span> per 1,000 residents.</p>
+
+        <h2 id="window">The window</h2>
+
+        <p>Every figure covers a rolling window of five permit years. The site names it as "the five years through 2024" or "2020 to 2024". The first window ends in <span data-meta="end_years.first">2005</span>, because the population series starts in 2000. The last ends in <span data-meta="end_years.last">2025</span>, the latest year with both permits and population.</p>
+
+        <p>The main page opens on the window ending in <span data-meta="data_through.acs">2024</span>, the latest year with a published ACS household size. The window ending in <span data-meta="end_years.last">2025</span> stays on the slider. It uses the <span data-meta="data_through.acs">2024</span> household size, and a note on the page says so, because the Census survey for its five years is not out yet.</p>
+
+        <p>A five-year window smooths out one-year swings, such as a single large apartment permit. It also means a window does not show the most recent year on its own.</p>
+
+        <p>Permits are counted by calendar year, January to December. Population is the Census estimate for July 1. So the window ending in 2024 uses permits from January 2020 to December 2024, and population from July 1, 2019 to July 1, 2024. The population span runs half a year ahead of the permit span. This offset is listed under <a href="#limits">Limits</a>.</p>
+
+        <p>Household size is not a July 1 figure. The size for year Y is the American Community Survey five-year estimate labeled Y. That is an average over the surveys of Y-4 through Y.</p>
+
+        <h2 id="household-size">Household size</h2>
+
+        <p>Household size is the average number of people per household, by county and year, from one Census series:</p>
+
+        <ul>
+          <li>2009 on: the American Community Survey five-year estimate, table B25010.</li>
+          <li>2000: a bridge point. It is the county's 2000 Census household size, scaled by its ACS 2010 size divided by its 2010 Census size. That puts the 2000 figure on the same footing as the ACS figures that follow.</li>
+          <li>2001 to 2008: a straight line from the 2000 bridge point to the ACS 2009 value.</li>
+          <li>Where a county has no ACS value, the Census figure is used. This rule is in the code, but no county needs it in the current data.</li>
+          <li>After the latest ACS year, the latest value is carried forward. Household size for <span data-meta="data_through.bps">2025</span> is the ACS <span data-meta="data_through.acs">2024</span> value.</li>
+        </ul>
+
+        <p>Households, used to weight metros and the nation, come from ACS table B11001, with the same bridge and carry rules.</p>
+
+        <p>Two effects of this series show in the figures:</p>
+
+        <ul>
+          <li>The ACS 2010 five-year values sit low. A low size in 2010 means more households in 2010, so windows that start in 2010 show less household growth. For the nation, homes needed in the five years through 2015 is <span data-window="us n 2015">2,573,130</span>, against <span data-window="us n 2014">3,428,807</span> through 2014 and <span data-window="us n 2016">3,127,901</span> through 2016. The dip comes from the survey series, not from a real slowdown.</li>
+          <li>In small counties the bridge can drift. McDowell County, West Virginia, has Census sizes of 2.42 in 2000 and 2.36 in 2010, but an ACS 2010 size of 2.67. Its bridged 2000 point is about 2.74. The ACS 2009 size is 2.38, so the straight line falls from 2.74 to 2.38 over 2000 to 2009. In the five years through 2015 its population fell, yet the measure counts <span data-window="54047 n 2015">419</span> homes needed.</li>
+        </ul>
+
+        <p>Connecticut's planning regions have their own household rule while the ACS still lists old counties. It is under <a href="#geography">Geography</a>. Decision record <a href="https://github.com/justincgohn/building-gap/blob/main/docs/decisions/0003-household-size-method.md">0003</a> gives the reasons for this method.</p>
+
+        <h2 id="classes">Classes</h2>
+
+        <p>The map puts each county in one of five classes by its gap per 1,000 residents. The cut points are fixed for every window, so a color means the same thing in 2007 and in 2024.</p>
+
+        <div class="table-scroll" tabindex="0" role="region" aria-label="Table, scrolls sideways">
+        <table class="data-table">
+          <caption>Gap classes, in homes per 1,000 residents</caption>
+          <thead>
+            <tr><th scope="col">Class</th><th scope="col">Gap per 1,000</th><th scope="col" class="num">Share of counties, 2020 to 2024</th></tr>
+          </thead>
+          <tbody>
+            <tr><th scope="row">Well behind</th><td>Below <span data-meta="classes.gap.0">-25</span></td><td class="num"><span data-share="gap 2024 0">11.9</span>%</td></tr>
+            <tr><th scope="row">Behind</th><td><span data-meta="classes.gap.0">-25</span> up to, not including, <span data-meta="classes.gap.1">-5</span></td><td class="num"><span data-share="gap 2024 1">23.2</span>%</td></tr>
+            <tr><th scope="row">About even</th><td><span data-meta="classes.gap.1">-5</span> to <span data-meta="classes.gap.2">5</span>, both included</td><td class="num"><span data-share="gap 2024 2">21.8</span>%</td></tr>
+            <tr><th scope="row">Ahead</th><td>Above <span data-meta="classes.gap.2">5</span>, up to and including <span data-meta="classes.gap.3">25</span></td><td class="num"><span data-share="gap 2024 3">28.4</span>%</td></tr>
+            <tr><th scope="row">Well ahead</th><td>Above <span data-meta="classes.gap.3">25</span></td><td class="num"><span data-share="gap 2024 4">14.7</span>%</td></tr>
+          </tbody>
+        </table>
+        </div>
+
+        <p>The cut points were set from the counties' gaps for the window 2020 to 2024. They are symmetric, because the same distance behind or ahead should get the same weight. The inner cut is the 20th percentile of the size of the gap, ignoring its sign, to the nearest whole number. The outer cut is the 70th percentile, to the nearest 5. The shares in the table are for that window. Other windows have other shares.</p>
+
+        <p>The second map view, permits per 1,000 residents, has its own five classes. Each class includes its lower break. The breaks are near the quintiles of the counties' rates for 2020 to 2024. These classes describe an amount, not a direction. A rate alone says nothing about need.</p>
+
+        <div class="table-scroll" tabindex="0" role="region" aria-label="Table, scrolls sideways">
+        <table class="data-table">
+          <caption>Rate classes, in permits per 1,000 residents</caption>
+          <thead>
+            <tr><th scope="col">Class</th><th scope="col">Permits per 1,000</th><th scope="col" class="num">Share of counties, 2020 to 2024</th></tr>
+          </thead>
+          <tbody>
+            <tr><th scope="row">1</th><td>Under <span data-meta="classes.rate.0">2</span></td><td class="num"><span data-share="rate 2024 0">18.6</span>%</td></tr>
+            <tr><th scope="row">2</th><td><span data-meta="classes.rate.0">2</span> or more, under <span data-meta="classes.rate.1">7</span></td><td class="num"><span data-share="rate 2024 1">21.3</span>%</td></tr>
+            <tr><th scope="row">3</th><td><span data-meta="classes.rate.1">7</span> or more, under <span data-meta="classes.rate.2">14</span></td><td class="num"><span data-share="rate 2024 2">20.9</span>%</td></tr>
+            <tr><th scope="row">4</th><td><span data-meta="classes.rate.2">14</span> or more, under <span data-meta="classes.rate.3">25</span></td><td class="num"><span data-share="rate 2024 3">18.9</span>%</td></tr>
+            <tr><th scope="row">5</th><td><span data-meta="classes.rate.3">25</span> and up</td><td class="num"><span data-share="rate 2024 4">20.2</span>%</td></tr>
+          </tbody>
+        </table>
+        </div>
+
+        <p>A county that is not available for a window is drawn with a diagonal hatch, not a color. Decision record <a href="https://github.com/justincgohn/building-gap/blob/main/docs/decisions/0001-gap-against-household-growth.md">0001</a> has the percentile tables behind both sets of cuts.</p>
+
+        <h2 id="metros">Metros and the nation</h2>
+
+        <p>Metros are the metropolitan statistical areas in the July 2023 delineation from the Office of Management and Budget, published by the Census Bureau. One delineation is used for every year, so a metro's past is drawn on today's county lines. Micropolitan areas are left out. Puerto Rico is left out, because the permit series does not cover it. That leaves <span data-count="metro">387</span> metros.</p>
+
+        <p>A metro's permits, population and households are the sums over its counties. Its household size for a year is the average of its counties' sizes, weighted by their households in that year. This is done at each end of the window. So a metro's homes needed is its own population over its own household size at each end, not a sum of its counties' homes needed. A metro's figure can differ slightly from the sum of its counties' figures.</p>
+
+        <p>A metro is available for a window only when every one of its counties is.</p>
+
+        <p>The nation sums every county and the old Alaska areas with no 2023 place. It leaves out balance-of-state permit rows, so its permits run 0.03 to 0.22 percent below the Census U.S. total (under 0.25 percent in every year; see the <a href="https://github.com/justincgohn/building-gap/blob/main/docs/data-dictionary.md#national-check">data dictionary</a>). The build checks its permits against the Census national total from the state files.</p>
+
+        <p>The ranked lists on the main page use metros of 500,000 people or more in the window's last year, without a small-number note. In the window ending in 2024 there are <span data-count="large-metro 2024">110</span> of them.</p>
+
+        <p>Rankings and percentiles leave out any place that is not available for the window. The rank sentence then names the count it ranks among. Decision record <a href="https://github.com/justincgohn/building-gap/blob/main/docs/decisions/0004-metro-definitions.md">0004</a> covers metros.</p>
+
+        <h2 id="geography">Geography</h2>
+
+        <p>All data and the map use the 2023 county set: <span data-count="county">3,144</span> counties and county equivalents in the 50 states and D.C., with Connecticut's nine planning regions in place of its old counties. The map shapes are the Census cartographic boundary file for 2023. Every source was checked against this set. These are all the differences.</p>
+
+        <h3 id="merged">Merged into a current county, added to it for all years</h3>
+        <ul>
+          <li>Bedford city, Virginia, into Bedford County. It merged in 2013.</li>
+          <li>Clifton Forge city, Virginia, into Alleghany County. It merged in 2001.</li>
+        </ul>
+
+        <h3 id="renamed">Renamed, same area</h3>
+        <ul>
+          <li>Shannon County, South Dakota, is Oglala Lakota County from 2015.</li>
+          <li>Wade Hampton Census Area, Alaska, is Kusilvak Census Area from 2015.</li>
+        </ul>
+
+        <h3 id="split">Split, so the new places start later</h3>
+        <ul>
+          <li>Broomfield County, Colorado, was cut from Adams, Boulder, Jefferson and Weld Counties in 2001. The permit file lists it from 2003. Broomfield and the four parents are not available for windows that need permits before 2003. Their first window ends in 2007. The Boulder, Denver and Greeley metros start in 2007 for the same reason.</li>
+          <li>Three Alaska areas were reported on old lines in the permit file to 2012. The new areas (Prince of Wales-Hyder, Hoonah-Angoon, Skagway, Petersburg and Wrangell) start in 2014. Their first window ends in 2018.</li>
+          <li>Valdez-Cordova, Alaska, split into Chugach and Copper River in 2019. The permit file reports it whole to 2022. Both new areas are not available for any window yet.</li>
+        </ul>
+
+        <h3 id="connecticut">Connecticut</h3>
+        <p>Connecticut's eight counties were replaced by nine planning regions. Each region is made of whole towns, so the regions are rebuilt from town data for the years before the Census files carry them:</p>
+        <ul>
+          <li>Permits, 2000 to 2022: the sum of each region's towns in the Census place-level permit files. From 2023 the county file lists the regions. The nine regions add up to the old Connecticut county totals exactly, in every year.</li>
+          <li>Population, 2000 to 2019: the sum of each region's towns in the Census town estimates, scaled so each old county matches its county estimate. From 2020 the county file has the regions.</li>
+          <li>Household size, until ACS 2022: the average of the old counties' sizes, weighted by the region's population in each old county. The region's own ACS figure is used from 2022.</li>
+        </ul>
+        <p>The nine regions and the Connecticut metros are available from the first window.</p>
+
+        <h3 id="left-out">Left out</h3>
+        <ul>
+          <li>Permit rows that cannot be given to a county: "Balance of State" rows for Alaska, Michigan, Montana, New Mexico and Oregon, and Maine's "Unorganized Territory".</li>
+          <li>Puerto Rico and the U.S. Virgin Islands.</li>
+        </ul>
+        <p>Some counties have no permit-issuing office and do not appear in the permit file in some years. Most are in Texas, Kentucky, New Mexico and Nebraska. They are counted as zero permits.</p>
+
+        <p>Decision record <a href="https://github.com/justincgohn/building-gap/blob/main/docs/decisions/0005-geography-2023-set.md">0005</a> lists every case with its codes.</p>
+
+        <h2 id="limits">Limits</h2>
+
+        <p>The measure is simple on purpose, so anyone can check it. These are the things it leaves out:</p>
+
+        <ul>
+          <li>It ignores demolitions, homes lost to disaster, and homes that wear out. Real need is higher than shown, everywhere.</li>
+          <li>It ignores vacancy. A place that started with many empty homes needs fewer new ones. A place with almost none needs more.</li>
+          <li>Permits are not completions. Some permitted homes are never built. Those that are built finish a year or two later.</li>
+          <li>Population growth includes people in group quarters, such as dorms, prisons and nursing homes. They do not form households, but the measure divides them by household size like everyone else.</li>
+          <li>Permit counts include Census imputation for permit offices that did not report.</li>
+          <li>Population runs half a year ahead of permits. A window's population span is July to July. Its permit span is January to December.</li>
+          <li>Household size is a survey estimate, averaged over five years. In small counties it carries real survey error, and the bridge before 2009 can drift. See <a href="#household-size">Household size</a>.</li>
+          <li>Household size for the last year is carried forward from the latest ACS release.</li>
+          <li>Metros use 2023 boundaries for every year. A county that joined a metro later is counted in it for earlier years too.</li>
+        </ul>
+
+        <h2 id="sentences">Sentence rules</h2>
+
+        <p>Every sentence on the site is written in the browser by fixed rules from the same figures shown beside it. No AI model writes them. The rules live in one file, <a href="https://github.com/justincgohn/building-gap/blob/main/site/js/rules.js">site/js/rules.js</a>.</p>
+
+        <h3 id="sentence-direction">Direction comes from the class</h3>
+        <ul>
+          <li>Well behind and Behind say a place permitted "fewer homes than its growth called for".</li>
+          <li>Ahead and Well ahead say "more homes".</li>
+          <li>About even says "about as many homes", even when the gap is a few homes either way. A gap of 100,000 homes or more is never called about even; the sentence gives the count instead.</li>
+        </ul>
+        <p>For example: "Travis County permitted about as many homes as its growth called for in the five years through 2024."</p>
+
+        <h3 id="sentence-shrinking">The shrinking case</h3>
+        <p>When homes needed is below zero, the place lost households. Its headline says it "needed no new homes for its growth", says the population fell when it did, gives how many households it lost, and gives the homes it still permitted. For example: "McDowell County needed no new homes for its growth in the five years through 2024: its population fell, and its households fell by about 1,600. It still permitted 43 homes, more than its growth called for."</p>
+        <p>When the population fell but homes needed stayed at zero or above, a second line says: "Its population fell, but smaller households meant it still needed homes."</p>
+
+        <h3 id="sentence-rounding">Rounding</h3>
+        <ul>
+          <li>Homes in a place sentence: to the nearest thousand at 10,000 and up, the nearest hundred from 1,000, the nearest ten from 100, and the exact count under 100. An exact count drops "about".</li>
+          <li>National totals of 1 million or more: millions with one decimal, such as "7.9 million".</li>
+          <li>The national gap: "about" a number rounded to two significant figures, such as "about 660,000".</li>
+          <li>Gap per 1,000 and permits per 1,000: one decimal, with no sign. The words carry the direction. A value that rounds to 0.0 is written "under 0.1".</li>
+          <li>Homes permitted per home needed: two decimals.</li>
+          <li>Percentiles: whole numbers.</li>
+          <li>The figure list beside each detail shows whole counts in full, such as 122,170.</li>
+        </ul>
+
+        <h3 id="sentence-rank">Rank</h3>
+        <p>The rank sentence gives the gap per 1,000 and where the place stands among places of its kind. At or above the middle it says "ahead of X%", where X is the share of other places with a lower gap. Below the middle it says "behind Y%", where Y is the share with a higher gap. When some places are not available for the window, it names the count it ranks among. For example: "That is 4.0 more homes per 1,000 residents, ahead of 55% of the 3,142 U.S. counties with data."</p>
+
+        <h3 id="sentence-nation">The national lede</h3>
+        <p>The main page opens with a lede for the nation, written by the same rules. When the national gap per 1,000 falls in About even, a last sentence says so, unless the gap is 100,000 homes or more. When homes needed is under 100 it gives homes permitted only.</p>
+
+        <h2 id="sources">Sources</h2>
+
+        <p>All data come from the U.S. Census Bureau. Every file is public and free to reuse. The pipeline fetches them with a generic User-Agent and caches them outside the repository.</p>
+
+        <div class="source-list">
+          <section class="source-item">
+            <h3 class="source-name">Building Permits Survey, county annual files</h3>
+            <p class="source-publisher">U.S. Census Bureau</p>
+            <dl class="source-facts">
+              <dt>Link</dt><dd><a href="https://www2.census.gov/econ/bps/County/">www2.census.gov/econ/bps/County/</a></dd>
+              <dt>Used for</dt><dd>Homes permitted, by structure type, totals with imputation</dd>
+              <dt>Data through</dt><dd><span data-meta="data_through.bps">2025</span></dd>
+            </dl>
+          </section>
+          <section class="source-item">
+            <h3 class="source-name">Building Permits Survey, Northeast place annual files</h3>
+            <p class="source-publisher">U.S. Census Bureau</p>
+            <dl class="source-facts">
+              <dt>Link</dt><dd><a href="https://www2.census.gov/econ/bps/Place/Northeast%20Region/">www2.census.gov/econ/bps/Place/Northeast Region/</a></dd>
+              <dt>Used for</dt><dd>Connecticut planning region permits, built from towns</dd>
+              <dt>Data through</dt><dd>2022, the last year before the county file lists the regions</dd>
+            </dl>
+          </section>
+          <section class="source-item">
+            <h3 class="source-name">Population Estimates Program, county intercensal 2000 to 2010 and 2010 to 2020, Vintage 2025</h3>
+            <p class="source-publisher">U.S. Census Bureau</p>
+            <dl class="source-facts">
+              <dt>Link</dt><dd><a href="https://www2.census.gov/programs-surveys/popest/datasets/">www2.census.gov/programs-surveys/popest/datasets/</a></dd>
+              <dt>Used for</dt><dd>Population on July 1. The intercensal series tie to each census, so a window that crosses 2010 or 2020 has no false step.</dd>
+              <dt>Data through</dt><dd><span data-meta="data_through.popest">2025</span></dd>
+            </dl>
+          </section>
+          <section class="source-item">
+            <h3 class="source-name">American Community Survey 5-year estimates, tables B25010 and B11001</h3>
+            <p class="source-publisher">U.S. Census Bureau</p>
+            <dl class="source-facts">
+              <dt>Link</dt><dd><a href="https://api.census.gov/data/">api.census.gov/data/</a></dd>
+              <dt>Used for</dt><dd>Average household size and households, 2009 on</dd>
+              <dt>Data through</dt><dd><span data-meta="data_through.acs">2024</span></dd>
+            </dl>
+          </section>
+          <section class="source-item">
+            <h3 class="source-name">2000 and 2010 Census Summary File 1, 2020 Census Demographic and Housing Characteristics</h3>
+            <p class="source-publisher">U.S. Census Bureau</p>
+            <dl class="source-facts">
+              <dt>Link</dt><dd><a href="https://api.census.gov/data/">api.census.gov/data/</a></dd>
+              <dt>Used for</dt><dd>The household size bridge before 2009, and the fallback where ACS has no value</dd>
+              <dt>Data through</dt><dd>The 2020 Census</dd>
+            </dl>
+          </section>
+          <section class="source-item">
+            <h3 class="source-name">Core based statistical area delineation, July 2023 (OMB Bulletin 23-01)</h3>
+            <p class="source-publisher">U.S. Census Bureau</p>
+            <dl class="source-facts">
+              <dt>Link</dt><dd><a href="https://www2.census.gov/programs-surveys/metro-micro/geographies/reference-files/2023/delineation-files/list1_2023.xlsx">www2.census.gov/.../2023/delineation-files/list1_2023.xlsx</a></dd>
+              <dt>Used for</dt><dd>Which counties make up each metro</dd>
+              <dt>Data through</dt><dd>The July 2023 delineation</dd>
+            </dl>
+          </section>
+          <section class="source-item">
+            <h3 class="source-name">Cartographic boundary file, counties, 2023, 1:20,000,000</h3>
+            <p class="source-publisher">U.S. Census Bureau</p>
+            <dl class="source-facts">
+              <dt>Link</dt><dd><a href="https://www2.census.gov/geo/tiger/GENZ2023/shp/cb_2023_us_county_20m.zip">www2.census.gov/geo/tiger/GENZ2023/shp/cb_2023_us_county_20m.zip</a></dd>
+              <dt>Used for</dt><dd>The county map, simplified into TopoJSON</dd>
+              <dt>Data through</dt><dd>2023 boundaries</dd>
+            </dl>
+          </section>
+        </div>
+
+        <p>Every chart and table on the main page carries a source line in this form: "Source: U.S. Census Bureau, Building Permits Survey, county annual files; ... Data through 2025." The year is the latest year among the sources that exhibit uses. An exhibit that uses household size adds the last year of the household size data, as in "Data through 2025 (household size through 2024)."</p>
+
+        <h2 id="cite">How to cite</h2>
+
+        <p>Use the "Cite this view" box at the foot of the main page. It writes one line for the view on screen, with the place, the window, the view if it is not the default, the author and a link that opens the same view. The link always carries the window's last year, so it shows the same window after new data is added.</p>
+
+        <p>A county:</p>
+        <blockquote><p>The Building Gap: Travis County, TX, the five years through 2024. By Justin C Gohn CRE MAI. https://justincgohn.github.io/building-gap/?place=48453&amp;end=2024</p></blockquote>
+
+        <p>A metro, in the permits per 1,000 view:</p>
+        <blockquote><p>The Building Gap: Austin-Round Rock-San Marcos, TX, the five years through 2024, permits per 1,000 residents. By Justin C Gohn CRE MAI. https://justincgohn.github.io/building-gap/?place=m12420&amp;end=2024&amp;view=rate</p></blockquote>
+
+        <p>The nation:</p>
+        <blockquote><p>The Building Gap: United States, the five years through 2025. By Justin C Gohn CRE MAI. https://justincgohn.github.io/building-gap/?end=2025</p></blockquote>
+
+        <p>In a link, <code>place</code> is a 5-digit county code, <code>m</code> plus a 5-digit metro code, or left out for the nation. <code>end</code> is the window's last year. <code>view=rate</code> opens the permits per 1,000 view. Older links of the form <code>#fips=48453</code> and <code>?metro=12420</code> still open the right place.</p>
+
+        <p>The "Print" button prints the view on letter paper, with its charts, source lines and the citation. The search box, the slider and the buttons are left off the page.</p>
+      </div>
+    </main>
+
+    <footer class="site-footer">
+      <p class="byline">By <a href="https://justingohn.com">Justin C Gohn CRE MAI</a></p>
+      <p><a href="./">The Building Gap</a></p>
+      <p>Code and documentation: <a href="https://github.com/justincgohn/building-gap">github.com/justincgohn/building-gap</a></p>
+    </footer>
+  </div>
+</body>
+</html>

@@ -1,0 +1,131 @@
+{
+  "about": "Hand-computed cases for pipeline/bg/measure.py and site/js/measure.js. Year keys are strings. null means not available. Compare floats to 1e-9. Homes needed counts household growth: population of the end year divided by its household size, minus population five years before divided by that year's household size. Both functions compute it as change / size(Y) + pop(Y-5) x (1 / size(Y) - 1 / size(Y-5)), which is the same number and gives exactly the population-only answer when household size is flat. It is rounded once, at the end, half away from zero (2.5 gives 3, -2.5 gives -3). If household size is missing for either year, homes needed is null. A metro's household size for each year is the household-weighted average of its counties' sizes in that year. Gap classes: Well behind is below c1, Behind is from c1 up to but not including c2, About even is the closed band from c2 to c3, Ahead is above c3 up to and including c4, Well ahead is above c4. Rate classes include their lower break: a value equal to a break is in the class above it. The \"cuts\" [-20, -5, 5, 20] and \"rate_breaks\" [10, 20, 40, 60] in this file are test values, not the live cuts and breaks in site/data/meta.json.",
+  "cuts": [-20, -5, 5, 20],
+  "rate_breaks": [10, 20, 40, 60],
+  "class_labels": ["Well behind", "Behind", "About even", "Ahead", "Well ahead"],
+  "windows": [
+    {
+      "name": "growing_ahead",
+      "note": "Permits 2019 and 2025, population 2020 and the 2018 and 2020 household sizes sit outside the 2024 window and must be ignored.",
+      "end": 2024,
+      "inputs": {"permits": {"2019": 9999, "2020": 1000, "2021": 1200, "2022": 1100, "2023": 900, "2024": 800, "2025": 9999}, "pop": {"2019": 115000, "2020": 999999, "2024": 125000}, "hh_size": {"2018": 9.9, "2019": 2.5, "2020": 9.9, "2024": 2.5}},
+      "expected": {"p": 5000, "n": 4000, "pop": 125000, "gap": 1000, "gap_per_1k": 8.0, "ratio": 1.25, "class": 3, "rate_per_1k": 40.0, "rate_class": 3, "small": false}
+    },
+    {
+      "name": "growing_behind",
+      "end": 2024,
+      "inputs": {"permits": {"2020": 400, "2021": 400, "2022": 400, "2023": 400, "2024": 400}, "pop": {"2019": 200000, "2024": 240000}, "hh_size": {"2019": 2.5, "2024": 2.5}},
+      "expected": {"p": 2000, "n": 16000, "pop": 240000, "gap": -14000, "gap_per_1k": -58.333333333333336, "ratio": 0.125, "class": 0, "rate_per_1k": 8.333333333333334, "rate_class": 0, "small": false}
+    },
+    {
+      "name": "shrinking",
+      "note": "Homes needed is negative. The gap is permitted plus the size of the loss. No ratio.",
+      "end": 2024,
+      "inputs": {"permits": {"2020": 100, "2021": 80, "2022": 60, "2023": 40, "2024": 20}, "pop": {"2019": 50000, "2024": 48000}, "hh_size": {"2019": 2.0, "2024": 2.0}},
+      "expected": {"p": 300, "n": -1000, "pop": 48000, "gap": 1300, "gap_per_1k": 27.083333333333336, "ratio": null, "class": 4, "rate_per_1k": 6.25, "rate_class": 0, "small": false}
+    },
+    {
+      "name": "flat",
+      "end": 2024,
+      "inputs": {"permits": {"2020": 8, "2021": 8, "2022": 8, "2023": 8, "2024": 8}, "pop": {"2019": 20000, "2024": 20000}, "hh_size": {"2019": 2.5, "2024": 2.5}},
+      "expected": {"p": 40, "n": 0, "pop": 20000, "gap": 40, "gap_per_1k": 2.0, "ratio": null, "class": 2, "rate_per_1k": 2.0, "rate_class": 0, "small": true}
+    },
+    {
+      "name": "small_need",
+      "note": "Homes needed is 80, under 100, so no ratio and the small-number note.",
+      "end": 2024,
+      "inputs": {"permits": {"2020": 12, "2021": 12, "2022": 12, "2023": 12, "2024": 12}, "pop": {"2019": 8000, "2024": 8200}, "hh_size": {"2019": 2.5, "2024": 2.5}},
+      "expected": {"p": 60, "n": 80, "pop": 8200, "gap": -20, "gap_per_1k": -2.4390243902439024, "ratio": null, "class": 2, "rate_per_1k": 7.317073170731707, "rate_class": 0, "small": true}
+    },
+    {
+      "name": "need_exactly_100",
+      "note": "Homes needed of exactly 100 shows the ratio and is not small.",
+      "end": 2024,
+      "inputs": {"permits": {"2020": 30, "2021": 30, "2022": 30, "2023": 30, "2024": 30}, "pop": {"2019": 100000, "2024": 100250}, "hh_size": {"2019": 2.5, "2024": 2.5}},
+      "expected": {"p": 150, "n": 100, "pop": 100250, "gap": 50, "gap_per_1k": 0.4987531172069825, "ratio": 1.5, "class": 2, "rate_per_1k": 1.4962593516209477, "rate_class": 0, "small": false}
+    },
+    {
+      "name": "unavailable_population",
+      "note": "No population for the base year (a place that starts later). Permits still sum; everything after is null.",
+      "end": 2005,
+      "inputs": {"permits": {"2001": 10, "2002": 10, "2003": 10, "2004": 10, "2005": 10}, "pop": {"2005": 30000}, "hh_size": {"2000": 2.5, "2005": 2.5}},
+      "expected": {"p": 50, "n": null, "pop": 30000, "gap": null, "gap_per_1k": null, "ratio": null, "class": null, "rate_per_1k": 1.6666666666666667, "rate_class": 0, "small": null}
+    },
+    {
+      "name": "unavailable_permits",
+      "note": "A permit year before the place exists on 2023 lines is absent, not zero.",
+      "end": 2006,
+      "inputs": {"permits": {"2003": 500, "2004": 500, "2005": 500, "2006": 500}, "pop": {"2001": 40000, "2006": 50000}, "hh_size": {"2001": 2.5, "2006": 2.5}},
+      "expected": {"p": null, "n": 4000, "pop": 50000, "gap": null, "gap_per_1k": null, "ratio": null, "class": null, "rate_per_1k": null, "rate_class": null, "small": false}
+    },
+    {
+      "name": "unavailable_household_size",
+      "end": 2024,
+      "inputs": {"permits": {"2020": 1, "2021": 1, "2022": 1, "2023": 1, "2024": 1}, "pop": {"2019": 20000, "2024": 21000}, "hh_size": {}},
+      "expected": {"p": 5, "n": null, "pop": 21000, "gap": null, "gap_per_1k": null, "ratio": null, "class": null, "rate_per_1k": 0.23809523809523808, "rate_class": 0, "small": null}
+    },
+    {
+      "name": "unavailable_household_size_start",
+      "note": "Household size is there for the end year but not for five years before, so homes needed is null.",
+      "end": 2024,
+      "inputs": {"permits": {"2020": 1, "2021": 1, "2022": 1, "2023": 1, "2024": 1}, "pop": {"2019": 20000, "2024": 21000}, "hh_size": {"2024": 2.5}},
+      "expected": {"p": 5, "n": null, "pop": 21000, "gap": null, "gap_per_1k": null, "ratio": null, "class": null, "rate_per_1k": 0.23809523809523808, "rate_class": 0, "small": null}
+    },
+    {
+      "name": "flat_household_size_matches_population_formula",
+      "note": "Household size is 2.5 at both ends. Homes needed is 63,500 / 2.5 - 61,000 / 2.5 = 1,000, the same as the population change 2,500 / 2.5.",
+      "end": 2024,
+      "inputs": {"permits": {"2020": 1000, "2021": 1000, "2022": 1000, "2023": 1000, "2024": 1000}, "pop": {"2019": 61000, "2024": 63500}, "hh_size": {"2019": 2.5, "2024": 2.5}},
+      "expected": {"p": 5000, "n": 1000, "pop": 63500, "gap": 4000, "gap_per_1k": 62.99212598425197, "ratio": 5.0, "class": 4, "rate_per_1k": 78.74015748031496, "rate_class": 4, "small": false}
+    },
+    {
+      "name": "shrinking_household_size_flat_population",
+      "note": "Population does not change, but household size falls from 2.5 to 2.4. Homes needed is 100,000 / 2.4 - 100,000 / 2.5 = 1,666.67, which rounds to 1,667. Under population growth alone it would be 0.",
+      "end": 2024,
+      "inputs": {"permits": {"2020": 400, "2021": 400, "2022": 400, "2023": 400, "2024": 400}, "pop": {"2019": 100000, "2024": 100000}, "hh_size": {"2019": 2.5, "2024": 2.4}},
+      "expected": {"p": 2000, "n": 1667, "pop": 100000, "gap": 333, "gap_per_1k": 3.33, "ratio": 1.1997600479904018, "class": 2, "rate_per_1k": 20.0, "rate_class": 2, "small": false}
+    }
+  ],
+  "metros": [
+    {
+      "name": "two_county_metro",
+      "note": "Household-weighted size (2.5 x 48,000 + 2.0 x 25,000) / 73,000 = 2.3287671 in both years. Need is 170,000 / 2.3287671 - 150,000 / 2.3287671 = 8,588, not the 8,000 that county needs add to.",
+      "end": 2024,
+      "counties": {"A": {"permits": {"2020": 1200, "2021": 1200, "2022": 1200, "2023": 1200, "2024": 1200}, "pop": {"2019": 100000, "2024": 120000}, "hh_size": {"2019": 2.5, "2024": 2.5}, "households": {"2019": 48000, "2024": 48000}}, "B": {"permits": {"2020": 200, "2021": 200, "2022": 200, "2023": 200, "2024": 200}, "pop": {"2019": 50000, "2024": 50000}, "hh_size": {"2019": 2.0, "2024": 2.0}, "households": {"2019": 25000, "2024": 25000}}},
+      "expected_inputs": {"hh_size": {"2019": 2.328767123287671, "2024": 2.328767123287671}, "households": {"2019": 73000, "2024": 73000}},
+      "expected": {"p": 7000, "n": 8588, "pop": 170000, "gap": -1588, "gap_per_1k": -9.341176470588234, "ratio": 0.8150908244061481, "class": 1, "rate_per_1k": 41.1764705882353, "rate_class": 3, "small": false}
+    },
+    {
+      "name": "metro_weighting_both_ends",
+      "note": "Each end year uses that year's households as weights. 2019: (2.6 x 38,000 + 2.1 x 24,000) / 62,000 = 2.4064516. 2024: (2.5 x 47,000 + 2.0 x 25,000) / 72,000 = 2.3263889. Need is 170,000 / 2.3263889 - 150,000 / 2.4064516 = 10,742.19, which rounds to 10,742. County needs would add to 9,538.46 + 1,190.48 = 10,728.94.",
+      "end": 2024,
+      "counties": {"A": {"permits": {"2020": 1200, "2021": 1200, "2022": 1200, "2023": 1200, "2024": 1200}, "pop": {"2019": 100000, "2024": 120000}, "hh_size": {"2019": 2.6, "2024": 2.5}, "households": {"2019": 38000, "2024": 47000}}, "B": {"permits": {"2020": 200, "2021": 200, "2022": 200, "2023": 200, "2024": 200}, "pop": {"2019": 50000, "2024": 50000}, "hh_size": {"2019": 2.1, "2024": 2.0}, "households": {"2019": 24000, "2024": 25000}}},
+      "expected_inputs": {"hh_size": {"2019": 2.4064516129032256, "2024": 2.326388888888889}, "households": {"2019": 62000, "2024": 72000}},
+      "expected": {"p": 7000, "n": 10742, "pop": 170000, "gap": -3742, "gap_per_1k": -22.011764705882353, "ratio": 0.6516477378514243, "class": 0, "rate_per_1k": 41.1764705882353, "rate_class": 3, "small": false}
+    },
+    {
+      "name": "metro_with_unavailable_county",
+      "note": "County B has no 2020 permit row on 2023 lines, so the metro has no 2020 permits and no 2024 window.",
+      "end": 2024,
+      "counties": {"A": {"permits": {"2020": 1200, "2021": 1200, "2022": 1200, "2023": 1200, "2024": 1200}, "pop": {"2019": 100000, "2024": 120000}, "hh_size": {"2019": 2.5, "2024": 2.5}, "households": {"2019": 48000, "2024": 48000}}, "B": {"permits": {"2021": 200, "2022": 200, "2023": 200, "2024": 200}, "pop": {"2019": 50000, "2024": 50000}, "hh_size": {"2019": 2.0, "2024": 2.0}, "households": {"2019": 25000, "2024": 25000}}},
+      "expected": {"p": null, "n": 8588, "pop": 170000, "gap": null, "gap_per_1k": null, "ratio": null, "class": null, "rate_per_1k": null, "rate_class": null, "small": false}
+    }
+  ],
+  "needed_rounding": [
+    {"pop_end": 5, "size_end": 2.0, "pop_start": 0, "size_start": 2.0, "n": 3},
+    {"pop_end": -5, "size_end": 2.0, "pop_start": 0, "size_start": 2.0, "n": -3},
+    {"pop_end": 7, "size_end": 2.0, "pop_start": 0, "size_start": 2.0, "n": 4},
+    {"pop_end": -7, "size_end": 2.0, "pop_start": 0, "size_start": 2.0, "n": -4},
+    {"pop_end": 8199, "size_end": 2.5, "pop_start": 8000, "size_start": 2.5, "n": 80},
+    {"pop_end": 1, "size_end": 3.0, "pop_start": 0, "size_start": 3.0, "n": 0},
+    {"pop_end": 15, "size_end": 2.0, "pop_start": 20, "size_start": 4.0, "n": 3, "note": "7.5 - 5 = 2.5 gives 3"},
+    {"pop_end": 20, "size_end": 4.0, "pop_start": 15, "size_start": 2.0, "n": -3, "note": "5 - 7.5 = -2.5 gives -3"},
+    {"pop_end": 15, "size_end": 2.0, "pop_start": 21, "size_start": 4.0, "n": 2, "note": "7.5 - 5.25 = 2.25 gives 2. Rounding each term first would give 8 - 5 = 3."}
+  ],
+  "classify": [
+    [-20.5, 0], [-20, 1], [-5.01, 1], [-5, 2], [0, 2], [5, 2], [5.01, 3], [20, 3], [20.5, 4], [null, null]
+  ],
+  "rate_classify": [
+    [0, 0], [9.99, 0], [10, 1], [19.99, 1], [20, 2], [40, 3], [59.99, 3], [60, 4], [300, 4], [null, null]
+  ]
+}
