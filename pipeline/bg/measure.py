@@ -32,8 +32,10 @@ CLASS_LABELS = ["Well behind", "Behind", "About even", "Ahead", "Well ahead"]
 
 # Fixed class cut points in gap per 1,000 and rate-view breaks in five-year
 # permits per 1,000. class_cuts() and rate_breaks() gave these from the 2024
-# window's 3,142 available counties on 2026-12-13 (decision 0001).
-GAP_CUTS = [-20, -5, 5, 20]
+# window's 3,142 available counties on 2026-12-13 (decision 0001). The gap
+# cuts were set again the same day when homes needed changed to household
+# growth. The rate breaks use permits only and did not change.
+GAP_CUTS = [-25, -5, 5, 25]
 RATE_BREAKS = [2, 7, 14, 25]
 
 Year = int
