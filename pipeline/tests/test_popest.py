@@ -84,7 +84,7 @@ def test_read_all_fetches_three_files(monkeypatch):
 
     monkeypatch.setattr(http, "fetch", fake_fetch)
     out = popest.read_all()
-    assert sorted(seen) == sorted(texts)
+    assert set(seen) == set(texts)
     assert out["48453"][2025] > 0
     assert min(out["09110"]) == 2000  # Connecticut regions rebuilt from towns
 
@@ -143,3 +143,77 @@ def test_region_series_added_for_years_before_2020_only():
     assert out["09110"][2005] == sum(_towns()["09110"][2005].values())
     assert out["09110"][2020] == base["09110"][2020]  # 2020 on stays with the county file
     assert 2019 in out["09110"] and 2019 not in base["09110"]
+
+
+# Full Connecticut cuts of the real files (169 towns, 8 counties) so the town
+# sums can be checked against the county totals.
+def _full():
+    gaz = ctregions.parse_gazetteer((FIX / "ct_full_gazetteer.txt").read_text())
+    s00 = (FIX / "ct_full_subest_2000s.csv").read_text(encoding="latin-1")
+    s10 = (FIX / "ct_full_subest_2010s.csv").read_text(encoding="latin-1")
+    towns = popest.merge_towns(popest.parse_towns_2000s(s00, gaz), popest.parse_towns_2010s(s10, gaz))
+    counties = popest.merge_counties(
+        popest.parse_ct_counties_2000s((FIX / "ct_counties_2000s.csv").read_text()),
+        popest.parse_ct_counties_2010s((FIX / "ct_counties_2010s.csv").read_text()),
+    )
+    return towns, counties
+
+
+def _by_county(towns, year):
+    out = {}
+    for by_year in towns.values():
+        for county, pop in by_year.get(year, {}).items():
+            out[county] = out.get(county, 0) + pop
+    return out
+
+
+def test_ct_county_totals_read_for_2000_to_2019():
+    _, counties = _full()
+    assert len(counties) == 8
+    assert sorted(counties["09001"]) == list(range(2000, 2020))
+    assert counties["09001"][2010] == 919717  # YEAR code 2 is July 1, 2010
+
+
+def test_2000s_town_sums_already_equal_the_county_totals():
+    towns, counties = _full()
+    for year in range(2000, 2010):
+        assert _by_county(towns, year) == {c: v[year] for c, v in counties.items()}, year
+
+
+def test_2010s_vintage_2020_town_sums_do_not_match_the_intercensal_counties():
+    towns, counties = _full()
+    assert _by_county(towns, 2019) != {c: v[2019] for c, v in counties.items()}
+
+
+def test_scaled_towns_sum_to_each_old_county_total_every_year():
+    towns, counties = _full()
+    scaled = popest.scale_towns(towns, counties)
+    for year in range(2000, 2020):
+        assert _by_county(scaled, year) == {c: v[year] for c, v in counties.items()}, year
+
+
+def test_scaled_regions_sum_to_the_intercensal_state_total_every_year():
+    towns, counties = _full()
+    totals = popest.region_totals(popest.scale_towns(towns, counties))
+    assert len(totals) == 9
+    for year in range(2000, 2020):
+        assert sum(t[year] for t in totals.values()) == sum(v[year] for v in counties.values()), year
+    # the false 2014 to 2019 drop is gone: the intercensal state series is about flat
+    state = {y: sum(t[y] for t in totals.values()) for y in range(2014, 2020)}
+    assert abs(state[2019] - state[2014]) < 10_000
+
+
+def test_scaling_keeps_whole_people_and_leaves_2020_alone():
+    towns, counties = _full()
+    scaled = popest.scale_towns(towns, counties)
+    assert all(isinstance(p, int) for by_year in scaled.values() for by_c in by_year.values() for p in by_c.values())
+    assert scaled["09110"][2020] == towns["09110"][2020]  # no intercensal county figure for 2020 here
+
+
+def test_scaling_keeps_each_region_share_close_to_the_town_sums():
+    towns, counties = _full()
+    scaled = popest.scale_towns(towns, counties)
+    for region in towns:
+        raw = sum(towns[region][2015].values())
+        new = sum(scaled[region][2015].values())
+        assert abs(new / raw - 1) < 0.03

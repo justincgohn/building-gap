@@ -17,8 +17,12 @@ Connecticut planning regions are in the 2020 on file only. For 2000 to 2019
 they are summed from towns (county subdivision rows, SUMLEV 061):
   2000 to 2009: sub-est00int.csv, the 2000s intercensal file.
   2010 to 2019: SUB-EST2020_ALL.csv, vintage 2020. The Census publishes no
-    intercensal subcounty file for the 2010s. Vintage 2020 is the last
-    series built on the 2010 census base, so it is the closest match.
+    intercensal subcounty file for the 2010s, and vintage 2020 is not tied to
+    the 2020 census: its Connecticut total falls about 29,000 from 2014 to
+    2019 while the intercensal series is flat. So the towns of each old
+    county are scaled each year to that county's intercensal total (see
+    scale_towns), then summed into regions. The 2000s towns already add up to
+    the county totals exactly, so scaling leaves them unchanged.
 Town to region map: bg.ctregions (Census Gazetteer).
 """
 
@@ -131,6 +135,65 @@ def merge_towns(a: Towns, b: Towns) -> Towns:
     return out
 
 
+def parse_ct_counties_2000s(text: str) -> Series:
+    """The eight old Connecticut counties from the 2000s intercensal county file, 2000 to 2009."""
+    out: Series = {}
+    for row in _rows(text):
+        if int(row["SUMLEV"]) == 50 and int(row["STATE"]) == 9:
+            fips = "09" + row["COUNTY"].zfill(3)
+            out[fips] = {y: int(row[f"POPESTIMATE{y}"]) for y in range(2000, 2010)}
+    return out
+
+
+def parse_ct_counties_2010s(text: str) -> Series:
+    """The eight old Connecticut counties from the 2010s intercensal file, 2010 to 2019."""
+    out: Series = {}
+    for row in _rows(text):
+        code = int(row["YEAR"])
+        if int(row["SUMLEV"]) == 50 and int(row["STATE"]) == 9 and 2 <= code <= 11:
+            out.setdefault("09" + row["COUNTY"].zfill(3), {})[2008 + code] = int(row["POPESTIMATE"])
+    return out
+
+
+def merge_counties(a: Series, b: Series) -> Series:
+    out: Series = {c: dict(by_year) for c, by_year in a.items()}
+    for c, by_year in b.items():
+        out.setdefault(c, {}).update(by_year)
+    return out
+
+
+def scale_towns(towns: Towns, counties: Series) -> Towns:
+    """Scale the towns of each old county to that county's intercensal total.
+
+    The vintage 2020 town file is not tied to the intercensal series and runs
+    up to 1.14 percent under it by 2019. For each year and old county the
+    town populations are scaled by one factor so they add up to the county's
+    intercensal total, then rounded to whole people (largest remainder, so the
+    total is exact). Towns of one old county in one region are held as one sum,
+    which scales the same way. A year with no county total (2020) is unchanged.
+    """
+    out: Towns = {r: {y: dict(by) for y, by in by_year.items()} for r, by_year in towns.items()}
+    cells: dict[tuple[int, str], list[str]] = {}
+    for region, by_year in towns.items():
+        for year, by_county in by_year.items():
+            for county in by_county:
+                cells.setdefault((year, county), []).append(region)
+    for (year, county), regions in cells.items():
+        target = counties.get(county, {}).get(year)
+        if target is None:
+            continue
+        raw = {r: towns[r][year][county] for r in regions}
+        total = sum(raw.values())
+        exact = {r: v * target / total for r, v in raw.items()}
+        scaled = {r: int(v) for r, v in exact.items()}
+        short = target - sum(scaled.values())
+        for r in sorted(regions, key=lambda r: (scaled[r] - exact[r], r))[:short]:
+            scaled[r] += 1
+        for r in regions:
+            out[r][year][county] = scaled[r]
+    return out
+
+
 def region_totals(towns: Towns) -> Series:
     """Region -> year -> population, summed over old counties."""
     return {region: {year: sum(by_county.values()) for year, by_county in by_year.items()}
@@ -170,7 +233,12 @@ def read_towns() -> Towns:
         return http.fetch(url, cache_key=key).decode("latin-1")
 
     gaz = ctregions.read_gazetteer()
-    return merge_towns(
+    towns = merge_towns(
         parse_towns_2000s(get(URL_TOWNS_2000S, "pop/sub-est00int.csv"), gaz),
         parse_towns_2010s(get(URL_TOWNS_2010S, "pop/SUB-EST2020_ALL.csv"), gaz),
     )
+    counties = merge_counties(
+        parse_ct_counties_2000s(get(URL_2000S, "pop/co-est00int-tot.csv")),
+        parse_ct_counties_2010s(get(URL_2010S, "pop/cc-est2020int-agesex-all.csv")),
+    )
+    return scale_towns(towns, counties)

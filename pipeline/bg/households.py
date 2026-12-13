@@ -19,8 +19,9 @@ CENSUS_API_KEY in the environment (a free key, never stored in the repo) and
 it is added to the request. The key is not part of the cache key.
 
 Connecticut planning regions. The county tables list the regions only from
-ACS 2023. Before that Connecticut is in its eight old counties. For those years
-a region's average size is the average of the old counties' sizes, weighted by
+ACS 2022 (checked with the API: the 2021 table has the eight old counties, the
+2022 table and later have the nine regions). Before that Connecticut is in its
+eight old counties. For those years a region's average size is the average of the old counties' sizes, weighted by
 the region's population in each old county (from the town population sums), and
 its households are that population divided by each county's size:
   households = sum over old counties of (region population there / county size)

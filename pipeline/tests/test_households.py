@@ -161,15 +161,15 @@ def test_a_region_year_missing_an_old_county_is_skipped():
 
 
 def test_regions_own_points_beat_derived_points():
-    derived = {"09110": {2022: (2.5, 100), 2023: (2.5, 100)}}
-    own = {"09110": {2023: (2.4, 90)}}
+    derived = {"09110": {2021: (2.5, 100), 2022: (2.5, 100)}}
+    own = {"09110": {2022: (2.4, 90)}}
     out = households.combine_points(derived, own)
-    assert out["09110"] == {2022: (2.5, 100), 2023: (2.4, 90)}
+    assert out["09110"] == {2021: (2.5, 100), 2022: (2.4, 90)}
 
 
 def test_read_all_builds_connecticut_regions_from_old_counties(monkeypatch):
     def fake_get(path, get, cache_key):
-        if path.startswith("2023/acs/acs5"):  # the first ACS file with planning regions
+        if path.startswith("2022/acs/acs5"):  # the first ACS file with planning regions
             return [["NAME", "B25010_001E", "B11001_001E", "state", "county"], ["x", "2.2", "500", "09", "110"]]
         if path == "2010/dec/sf1":
             return [["NAME", "H012001", "P018001", "state", "county"], ["x", "2.5", "1000", "09", "013"]]
@@ -183,5 +183,5 @@ def test_read_all_builds_connecticut_regions_from_old_counties(monkeypatch):
     weights = {"09110": {2010: {"09013": 5000}}}
     out = households.read_all(range(2009, 2025), acs_last=2024, ct_weights=weights)
     assert out["09110"][2010] == (2.5, 2000)  # derived: 5,000 people at size 2.5
-    assert out["09110"][2023] == (2.2, 500)  # the region's own ACS point wins
+    assert out["09110"][2022] == (2.2, 500)  # the region's own ACS point wins
     assert out["09110"][2009] == (2.5, 2000)  # carried back

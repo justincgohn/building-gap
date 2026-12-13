@@ -1,7 +1,7 @@
 """Map every source FIPS code onto the 2023 county set.
 
-The 2023 set is the 3,143 counties and county equivalents in the 50 states and
-D.C., with Connecticut's nine planning regions in place of its eight counties.
+The 2023 set is 3,144 places: the counties and county equivalents in the 50 states
+and D.C., with Connecticut's nine planning regions in place of its eight counties.
 Every case found in the Census files is listed in CASES and in decision 0005.
 
 to_2023() tells a reader where a source code goes. first_year() tells the
