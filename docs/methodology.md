@@ -1,16 +1,131 @@
 # Methodology
 
-This file is being written. Task 11 adds the measure, the window, household size, classes, metros, geography and limits. The Measure and Design sections below are complete.
+This is the source text for the site's methodology page, `site/methodology.html`. The page is the reader's version and carries the live figures. Each live figure on the page is marked with a data attribute, and `site/tests/methodology.test.mjs` recomputes it from `site/data/`. Figures quoted here are from the build of 2026-12-13 (permits and population through 2025, ACS through 2024).
+
+Author: Justin C Gohn CRE MAI.
 
 ## Measure
 
-For a window ending in year Y:
+For a place and a window ending in year Y:
 
-- Homes permitted: permits in Y-4 through Y.
-- Homes needed: the growth in households. Population on July 1 of Y divided by average household size in Y, minus population on July 1 of Y-5 divided by average household size in Y-5. Rounded once, at the end, half away from zero.
-- Gap: permitted minus needed. Gap per 1,000 is the gap divided by population in Y, times 1,000.
+| Figure | How it is worked out |
+|---|---|
+| Homes permitted (p) | Housing units authorized by permit in Y-4 through Y, all structure types |
+| Homes needed (n) | pop(Y) / hh(Y) - pop(Y-5) / hh(Y-5), rounded once at the end, half away from zero |
+| Gap | p - n |
+| Gap per 1,000 | gap / pop(Y) x 1,000 |
+| Homes permitted per home needed | p / n, shown only when n is 100 or more |
+| Permits per 1,000 | p / pop(Y) x 1,000, the second map view |
 
-Homes needed counts new people and people already there who now live in smaller households. With flat household size it equals population change divided by household size. If household size is missing at either end, homes needed is not available. Metros and the nation use the household-weighted average size for each of the two years. Decision 0001 gives the reasons and the class cut points. `docs/data-dictionary.md` has worked examples.
+pop is the July 1 population estimate. hh is average household size.
+
+Homes needed counts new people and people already there who now live in smaller households. With flat household size it equals population change divided by household size. It can be negative. If household size is missing at either end, homes needed is not available. Both the pipeline and the browser compute it as change / hh(Y) + pop(Y-5) x (1 / hh(Y) - 1 / hh(Y-5)), which is the same number.
+
+The small-number note applies when population is under 10,000 or |n| is under 100.
+
+Worked example, Travis County TX, 2020 to 2024: p = 122,170, n = 116,717, gap = 5,453, population 1,374,921, gap per 1,000 = 4.0 (About even), ratio 1.05. The nation in the same window: 7,865,881 permitted against 8,526,485 needed, a gap of -660,604, or -1.9 per 1,000.
+
+Decision 0001 gives the reasons. `docs/data-dictionary.md` has the field definitions.
+
+## Window
+
+Five permit years, named "the five years through Y" or "Y-4 to Y" (for example 2020 to 2024). Never "Y-5 to Y". The first window ends in 2005 and the last in the latest year with permits and population.
+
+Permits are calendar years. Population is July 1, so the window ending 2024 uses population from July 1, 2019 to July 1, 2024. The population span runs half a year ahead of the permit span. Household size for year Y is the ACS five-year estimate labeled Y, an average over the surveys of Y-4 through Y, not a July 1 figure. Decision 0002.
+
+## Household size
+
+One series, by county and year (decision 0003):
+
+- 2009 on: ACS five-year table B25010. Households from B11001.
+- 2000: the 2000 Census size scaled by the county's ACS 2010 size over its 2010 Census size.
+- 2001 to 2008: a straight line from the 2000 point to ACS 2009.
+- A Census value is used where ACS has none. No county needs this in the current data.
+- The latest ACS value is carried forward. 2025 uses ACS 2024.
+
+Known effects:
+
+- The ACS 2010 vintage sits low, so windows starting in 2010 show less household growth. National homes needed through 2015 is 2,573,130, against 3,428,807 through 2014 and 3,127,901 through 2016.
+- The bridge can drift in small counties. McDowell County WV: Census 2.42 (2000) and 2.36 (2010), ACS 2010 2.67, so the bridged 2000 point is about 2.74, falling to ACS 2009's 2.38. Its window through 2015 counts 419 homes needed while its population fell.
+
+## Classes
+
+Gap per 1,000, fixed for every window:
+
+| Class | Range | Share of counties, 2020 to 2024 |
+|---|---|---|
+| Well behind | below -25 | 11.9% |
+| Behind | -25 up to, not including, -5 | 23.2% |
+| About even | -5 to 5, both included | 21.8% |
+| Ahead | above 5, up to and including 25 | 28.4% |
+| Well ahead | above 25 | 14.7% |
+
+Cuts are symmetric: the inner cut is the 20th percentile of |gap| to the nearest whole number, the outer the 70th percentile to the nearest 5, both from the 2020 to 2024 county window. Permits per 1,000 breaks are 2, 7, 14 and 25, near the quintiles. Each rate class includes its lower break. The live values are `classes.gap` and `classes.rate` in `site/data/meta.json`.
+
+## Metros and the nation
+
+Metropolitan statistical areas from the July 2023 OMB delineation, one vintage for every year, Puerto Rico left out: 387 metros (decision 0004). A metro sums its counties' permits, population and households. Its household size is the household-weighted average of its counties' sizes, at each end of the window. A metro is available only when all its counties are.
+
+The nation sums every county and the old areas with no 2023 place, so it is a true national total. The build checks its permits against the BPS state-file U.S. total.
+
+Ranked lists use metros of 500,000 people or more in the window's last year, without a small-number note. Rankings leave out places not available for the window, and the rank sentence names the count.
+
+## Geography
+
+The 2023 county set: 3,144 places in the 50 states and D.C., with Connecticut's nine planning regions (decision 0005).
+
+- Merged, added for all years: Bedford city VA into Bedford County; Clifton Forge city VA into Alleghany County.
+- Renamed: Shannon SD to Oglala Lakota; Wade Hampton AK to Kusilvak (2015).
+- Split: Broomfield CO and its four parents start with the window ending 2007, as do the Boulder, Denver and Greeley metros. The new Alaska areas from the 2013 changes start with the window ending 2018. Chugach and Copper River are not available yet.
+- Connecticut regions are rebuilt from towns for permits (to 2022), population (to 2019) and household size (to ACS 2021), so they start with the first window.
+- Left out: balance-of-state and unorganized-territory permit rows; Puerto Rico and the Virgin Islands.
+- Counties with no permit office in a year count as zero permits.
+
+## Limits
+
+- Ignores demolitions, homes lost to disaster, and obsolescence. Real need is higher than shown everywhere.
+- Ignores vacancy.
+- Permits are not completions.
+- Population growth includes people in group quarters, who do not form households.
+- Permit counts include Census imputation.
+- Population runs half a year ahead of permits.
+- Household size is a five-year survey average with error in small counties, and the pre-2009 bridge can drift.
+- The last year's household size is carried forward.
+- Metros use 2023 boundaries for every year.
+
+## Sentence rules
+
+All in `site/js/rules.js`, no AI model:
+
+- Direction comes from the class: Well behind and Behind say "fewer", Ahead and Well ahead say "more", About even says "about as many".
+- Shrinking case (n below zero): "needed no new homes for its growth", the household loss, and the homes it still permitted.
+- Population fell but n at or above zero: "Its population fell, but smaller households meant it still needed homes."
+- Homes in sentences: nearest thousand at 10,000 and up, hundred from 1,000, ten below.
+- National totals: millions with one decimal at 1 million and up. The national gap: "about" plus two significant figures.
+- Per 1,000: one decimal, no sign; "under 0.1" when it rounds to 0.0. Ratio: two decimals. Percentiles: whole numbers.
+- Rank: "ahead of X%" at or above the middle, else "behind Y%". Names the count when places are left out.
+
+## Sources
+
+| Key | Series | Data through |
+|---|---|---|
+| bps | Building Permits Survey, county annual files | 2025 |
+| bps_places | Building Permits Survey, Northeast place annual files | 2022 (Connecticut towns) |
+| popest | Population Estimates Program, intercensal 2000s and 2010s, Vintage 2025 | 2025 |
+| acs | ACS 5-year, B25010 and B11001 | 2024 |
+| decennial | 2000 and 2010 SF1, 2020 DHC | 2020 Census |
+| cbsa | OMB delineation, July 2023 | July 2023 |
+| shapes | Cartographic boundary file, counties, 2023, 1:20m | 2023 |
+
+All from the U.S. Census Bureau. Addresses are in `docs/data-sources.md`. Source lines read "Source: U.S. Census Bureau, <series>. Data through <YYYY>."
+
+## How to cite
+
+The "Cite this view" line, from `site/js/cite.js`:
+
+> The Building Gap: Travis County, TX, the five years through 2024. By Justin C Gohn CRE MAI. https://justincgohn.github.io/building-gap/?place=48453&end=2024
+
+The link always keeps the end year. `view=rate` is added for the permits per 1,000 view. Old `#fips=` and `?metro=` links still open.
 
 ## Design
 
