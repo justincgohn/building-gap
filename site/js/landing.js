@@ -80,7 +80,8 @@ export function barParts(value, max) {
 
 // ---------- DOM ----------
 
-function h(tag, attrs = {}, ...children) {
+// Shared with detail.js.
+export function h(tag, attrs = {}, ...children) {
   const node = document.createElement(tag);
   for (const [k, v] of Object.entries(attrs)) {
     if (k === "class") node.className = v;
@@ -91,7 +92,8 @@ function h(tag, attrs = {}, ...children) {
   return node;
 }
 
-function bar(value, max) {
+// A small diverging bar for a table row. Shared with detail.js.
+export function bar(value, max) {
   const { side, start, width } = barParts(value, max);
   const fill = h("span", { class: `rank-bar-fill ${side}` });
   fill.style.left = `${start}%`;

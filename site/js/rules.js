@@ -1,5 +1,5 @@
-// Rule-written sentences. Task 8: the national lede. Task 9 adds the place
-// headline. Every number in a sentence comes from (p, n, pop) through
+// Rule-written sentences: the national lede, the place headline, the rank
+// sentence, and the finding titles of the place exhibits. Every number in a sentence comes from (p, n, pop) through
 // measure.js, so a sentence and the figures beside it always agree.
 //
 // Rules for the national lede:
@@ -12,9 +12,27 @@
 //   sentence says so.
 //   When homes needed is under 100 or missing, the lede gives homes permitted
 //   only, with no comparison.
+//
+// Rules for a place (county or metro):
+//   The headline direction comes from the gap class, not the sign alone:
+//   Well behind and Behind say "fewer", Ahead and Well ahead say "more",
+//   About even says "about as many". Homes are rounded by format.homes.
+//   A place whose homes needed is below zero (its households fell) gets a
+//   shrinking sentence instead: it needed no new homes for its growth, and
+//   it still permitted P homes. It says the population fell when it did.
+//   A place whose population fell while homes needed stayed at zero or above
+//   gets a second line: smaller households meant it still needed homes.
+//   The rank sentence gives gap per 1,000 with one decimal and no sign, "more"
+//   or "fewer" for the direction, and the percentile: "ahead of X%" when the
+//   place is at or above the middle, else "behind Y%", where Y is the share
+//   of places with a higher value. When places are left out of the rank for
+//   the window, it names the count ranked among.
 
 import * as format from "./format.js";
 import { gap, gapPer1k, classOf, SMALL_NEED } from "./measure.js";
+
+const BEHIND_MAX = 1; // classes 0 and 1
+const AHEAD_MIN = 3; // classes 3 and 4
 
 const ABOUT_EVEN = 2;
 
@@ -59,4 +77,119 @@ export function nationalLede({ p, n, pop, end, cuts }) {
     parts.push("That is close enough to call about even.");
   }
   return parts.join(" ");
+}
+
+// ---------- Place detail ----------
+
+// "Figures for X are not available for <window>." plus why, when known.
+// `first` is the first end year with figures (places[key].unavailable_before),
+// given only when it is a year the site shows.
+export function notAvailable({ name, end, note, first }) {
+  const parts = [`Figures for ${name} are not available for ${format.windowLabel(end)}.`];
+  if (note) parts.push(note);
+  else if (isNum(first) && first > end) parts.push(`They start with ${format.windowLabel(first)}.`);
+  return parts.join(" ");
+}
+
+// The headline for one place and window. popStart (population on July 1 of
+// end - 5) is optional; without it the sentence says nothing about population.
+export function placeHeadline({ name, p, n, pop, end, cuts, popStart }) {
+  const when = format.windowLabel(end);
+  const g1k = gapPer1k(p, n, pop);
+  if (!isNum(p) || !isNum(n) || g1k === null) return notAvailable({ name, end });
+
+  if (n < 0) {
+    const fell = isNum(popStart) && isNum(pop) && pop < popStart;
+    const households = `its households fell by about ${format.homes(Math.abs(n))}`;
+    const why = fell ? `its population fell, and ${households}` : households;
+    const built = p > 0
+      ? `It still permitted ${format.homes(p)} homes, more than its growth called for.`
+      : "It permitted no homes.";
+    return `${name} needed no new homes for its growth in ${when}: ${why}. ${built}`;
+  }
+
+  const k = classOf(g1k, cuts);
+  const g = p - n;
+  if (k <= BEHIND_MAX) return `${name} permitted ${format.homes(Math.abs(g))} fewer homes than its growth called for in ${when}.`;
+  if (k >= AHEAD_MIN) return `${name} permitted ${format.homes(Math.abs(g))} more homes than its growth called for in ${when}.`;
+  return `${name} permitted about as many homes as its growth called for in ${when}.`;
+}
+
+// The second line for a place whose population fell but whose households grew.
+export function householdNote({ n, pop, popStart }) {
+  if (!isNum(n) || !isNum(pop) || !isNum(popStart) || n < 0 || pop >= popStart) return "";
+  return "Its population fell, but smaller households meant it still needed homes.";
+}
+
+const KIND_PLURAL = { county: "counties", metro: "metros" };
+
+// "That is 21.0 more homes per 1,000 residents, ahead of 94% of U.S. counties."
+// rank, of, pct come from measure.rank. total is how many places of the kind
+// exist; when `of` is fewer, the count ranked among is named.
+export function rankSentence({ gapPer1k: g1k, rank, of, pct, kind, total }) {
+  if (!isNum(g1k) || !isNum(rank) || !isNum(of) || of < 1) return "";
+  const shown = format.per1k(Math.abs(g1k));
+  const amount = shown === "0.0"
+    ? "That is under 0.1 homes per 1,000 residents either way"
+    : `That is ${shown} ${g1k > 0 ? "more" : "fewer"} homes per 1,000 residents`;
+  const plural = KIND_PLURAL[kind] || "places";
+  const group = isNum(total) && of < total ? `the ${format.count(of)} U.S. ${plural} with data` : `U.S. ${plural}`;
+  if (of === 1 || !isNum(pct)) return `${amount}. It is the only one of the U.S. ${plural} with data.`;
+  if (pct >= 50) return `${amount}, ahead of ${format.percentile(pct)} of ${group}.`;
+  const higher = ((rank - 1) / (of - 1)) * 100;
+  return `${amount}, behind ${format.percentile(higher)} of ${group}.`;
+}
+
+// Title of the permits-against-need chart. rows: [{end, p, n}].
+export function needTitle({ name, rows }) {
+  const shown = rows.filter((r) => isNum(r.p) && isNum(r.n));
+  const ahead = shown.filter((r) => r.p >= r.n).length;
+  const m = shown.length;
+  if (!m) return `Homes permitted and homes needed for ${name} are not available.`;
+  if (ahead === m) return `${name} permitted more homes than its growth called for in every five-year window shown.`;
+  if (ahead === 0) return `${name} permitted fewer homes than its growth called for in every five-year window shown.`;
+  if (ahead * 2 >= m) return `${name} permitted more homes than its growth called for in ${ahead} of ${m} five-year windows.`;
+  return `${name} permitted fewer homes than its growth called for in ${m - ahead} of ${m} five-year windows.`;
+}
+
+const TYPE_WORDS = {
+  sf: { most: "were single-family", largest: "was single-family" },
+  u24: { most: "were in buildings of 2 to 4 units", largest: "was in buildings of 2 to 4 units" },
+  u5: { most: "were in buildings of 5 or more units", largest: "was in buildings of 5 or more units" },
+};
+
+// Title of the what-got-built chart: the largest building type in the
+// window's permit years. sf, u24, u5 are the window's totals.
+// from: the first permit year with figures, when later than end - 4.
+export function builtTitle({ end, sf, u24, u5, from }) {
+  const span = isNum(from) && from > end - 4 ? `${from} to ${end}` : format.windowSpan(end);
+  const totals = { sf: sf || 0, u24: u24 || 0, u5: u5 || 0 };
+  const all = totals.sf + totals.u24 + totals.u5;
+  if (all <= 0) return `No homes were permitted in ${span}.`;
+  const top = Object.keys(totals).reduce((a, b) => (totals[b] > totals[a] ? b : a));
+  const share = (totals[top] / all) * 100;
+  const pct = format.percentile(share);
+  if (Math.round(share) > 50) return `Most homes permitted in ${span} ${TYPE_WORDS[top].most}: ${pct}.`;
+  return `The largest share of homes permitted in ${span} ${TYPE_WORDS[top].largest}: ${pct}.`;
+}
+
+// Title of the rank strip.
+export function rankTitle({ name, rank, of, kind }) {
+  const plural = KIND_PLURAL[kind] || "places";
+  const nth = format.count(rank) + format.ordinal(rank).replace(/^-?\d+/, "");
+  return `${name} ranks ${nth} of ${format.count(of)} ${plural} by gap per 1,000, counting from the furthest ahead.`;
+}
+
+// Title of a metro's county table. behind: counties with homes permitted
+// under homes needed; of: counties with figures.
+export function membersTitle({ behind, of }) {
+  if (of === 1) {
+    return behind
+      ? "The metro's one county permitted fewer homes than its growth called for."
+      : "The metro's one county permitted at least as many homes as its growth called for.";
+  }
+  const tail = "permitted fewer homes than their growth called for.";
+  if (behind === 0) return `None of the ${of} counties in this metro ${tail}`;
+  if (behind === of) return `All ${of} counties in this metro ${tail}`;
+  return `${behind} of the ${of} counties in this metro ${tail}`;
 }

@@ -1,6 +1,18 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { nationalLede, millionsOrHomes, aboutHomes } from "../js/rules.js";
+import {
+  nationalLede,
+  millionsOrHomes,
+  aboutHomes,
+  placeHeadline,
+  householdNote,
+  rankSentence,
+  notAvailable,
+  needTitle,
+  builtTitle,
+  rankTitle,
+  membersTitle,
+} from "../js/rules.js";
 
 // Cut points that make a gap of -2.1 per 1,000 "Behind" and +3 "Ahead".
 const TIGHT = [-20, -2, 2, 20];
@@ -71,4 +83,183 @@ test("aboutHomes rounds to two significant figures, no sign", () => {
   assert.equal(aboutHomes(987), "990");
   assert.equal(aboutHomes(47), "47");
   assert.equal(aboutHomes(1_249_000), "1.2 million");
+});
+
+// ---------- Task 9: the place detail ----------
+
+
+test("placeHeadline ahead case says more", () => {
+  // gap 52,000 on 1.3 million residents is +40 per 1,000: Well ahead.
+  assert.equal(
+    placeHeadline({ name: "Travis County", p: 170_000, n: 118_000, pop: 1_300_000, end: 2024, cuts: REAL }),
+    "Travis County permitted 52,000 more homes than its growth called for in the five years through 2024.",
+  );
+});
+
+test("placeHeadline behind case says fewer", () => {
+  // gap -12,000 on 1 million residents is -12 per 1,000: Behind.
+  assert.equal(
+    placeHeadline({ name: "Travis County", p: 100_000, n: 112_000, pop: 1_000_000, end: 2024, cuts: REAL }),
+    "Travis County permitted 12,000 fewer homes than its growth called for in the five years through 2024.",
+  );
+});
+
+test("placeHeadline about even case says about as many", () => {
+  // gap -2,000 on 1 million residents is -2 per 1,000: About even.
+  assert.equal(
+    placeHeadline({ name: "Travis County", p: 100_000, n: 102_000, pop: 1_000_000, end: 2024, cuts: REAL }),
+    "Travis County permitted about as many homes as its growth called for in the five years through 2024.",
+  );
+});
+
+test("placeHeadline rounds homes with the sentence rule", () => {
+  // 4,567 more on 100,000 residents is +45.7: Well ahead, nearest hundred.
+  assert.match(
+    placeHeadline({ name: "A County", p: 10_000, n: 5_433, pop: 100_000, end: 2015, cuts: REAL }),
+    /permitted 4,600 more homes/,
+  );
+  // 987 fewer on 30,000 residents is -32.9: Well behind, nearest ten.
+  assert.match(
+    placeHeadline({ name: "B County", p: 13, n: 1000, pop: 30_000, end: 2015, cuts: REAL }),
+    /permitted 990 fewer homes/,
+  );
+});
+
+test("sentence for shrinking place", () => {
+  // Households fell (n < 0) and population fell too.
+  const text = placeHeadline({
+    name: "Allegheny County", p: 14_595, n: -13_114, pop: 1_227_174, popStart: 1_250_000, end: 2024, cuts: REAL,
+  });
+  assert.equal(
+    text,
+    "Allegheny County needed no new homes for its growth in the five years through 2024: its population fell, and its households fell by about 13,000. It still permitted 15,000 homes, more than its growth called for.",
+  );
+  assert.match(text, /population fell/);
+  assert.match(text, /still permitted 15,000 homes/);
+  assert.doesNotMatch(text, /-\d|NaN|undefined/);
+});
+
+test("sentence for shrinking place when only households fell", () => {
+  const text = placeHeadline({ name: "C County", p: 0, n: -340, pop: 50_000, popStart: 49_000, end: 2020, cuts: REAL });
+  assert.equal(
+    text,
+    "C County needed no new homes for its growth in the five years through 2020: its households fell by about 340. It permitted no homes.",
+  );
+  // Without the start population the sentence makes no claim about it.
+  assert.doesNotMatch(
+    placeHeadline({ name: "C County", p: 120, n: -340, pop: 50_000, end: 2020, cuts: REAL }),
+    /population/,
+  );
+});
+
+test("householdNote: population fell but homes were still needed", () => {
+  assert.equal(
+    householdNote({ n: 66_330, pop: 1_572_735, popStart: 1_605_405 }),
+    "Its population fell, but smaller households meant it still needed homes.",
+  );
+  // Population rose: no note. Households fell: the headline covers it.
+  assert.equal(householdNote({ n: 66_330, pop: 1_605_405, popStart: 1_572_735 }), "");
+  assert.equal(householdNote({ n: -500, pop: 90_000, popStart: 100_000 }), "");
+  assert.equal(householdNote({ n: 500, pop: 90_000, popStart: null }), "");
+});
+
+test("rankSentence ahead and behind, counties and metros", () => {
+  assert.equal(
+    rankSentence({ gapPer1k: 21.04, rank: 189, of: 3144, pct: 94.0, kind: "county", total: 3144 }),
+    "That is 21.0 more homes per 1,000 residents, ahead of 94% of U.S. counties.",
+  );
+  // Behind: the share of places with a higher value, from the rank.
+  assert.equal(
+    rankSentence({ gapPer1k: -12.34, rank: 301, of: 387, pct: 22.0, kind: "metro", total: 387 }),
+    "That is 12.3 fewer homes per 1,000 residents, behind 78% of U.S. metros.",
+  );
+});
+
+test("rankSentence names the count when places are left out", () => {
+  assert.equal(
+    rankSentence({ gapPer1k: 4, rank: 1000, of: 3140, pct: 68.2, kind: "county", total: 3144 }),
+    "That is 4.0 more homes per 1,000 residents, ahead of 68% of the 3,140 U.S. counties with data.",
+  );
+  assert.equal(rankSentence({ gapPer1k: null, rank: null, of: 0, pct: null, kind: "county" }), "");
+});
+
+test("detail shows not available", () => {
+  assert.equal(
+    notAvailable({ name: "Chugach Census Area", end: 2024, note: "Permits for this area are reported on today's lines only from 2023." }),
+    "Figures for Chugach Census Area are not available for the five years through 2024. Permits for this area are reported on today's lines only from 2023.",
+  );
+  assert.equal(
+    notAvailable({ name: "Adams County", end: 2005, first: 2007 }),
+    "Figures for Adams County are not available for the five years through 2005. They start with the five years through 2007.",
+  );
+  const plain = notAvailable({ name: "D County", end: 2010 });
+  assert.equal(plain, "Figures for D County are not available for the five years through 2010.");
+  assert.doesNotMatch(plain, /NaN|undefined|null/);
+  // The headline falls back to the same words when a figure is missing.
+  assert.equal(
+    placeHeadline({ name: "D County", p: 10, n: null, pop: 100, end: 2010, cuts: REAL }),
+    plain,
+  );
+});
+
+test("needTitle counts the windows ahead and behind", () => {
+  const rows = (pairs) => pairs.map(([p, n], i) => ({ end: 2005 + i, p, n }));
+  assert.equal(
+    needTitle({ name: "A County", rows: rows([[5, 1], [5, 1], [1, 5]]) }),
+    "A County permitted more homes than its growth called for in 2 of 3 five-year windows.",
+  );
+  assert.equal(
+    needTitle({ name: "A County", rows: rows([[1, 5], [1, 5], [5, 1]]) }),
+    "A County permitted fewer homes than its growth called for in 2 of 3 five-year windows.",
+  );
+  assert.equal(
+    needTitle({ name: "A County", rows: rows([[1, 5], [1, 5], [null, 5]]) }),
+    "A County permitted fewer homes than its growth called for in every five-year window shown.",
+  );
+  assert.equal(
+    needTitle({ name: "A County", rows: rows([[9, 5], [9, -5]]) }),
+    "A County permitted more homes than its growth called for in every five-year window shown.",
+  );
+});
+
+test("builtTitle names the largest building type in the window", () => {
+  assert.equal(
+    builtTitle({ end: 2024, sf: 620, u24: 30, u5: 350 }),
+    "Most homes permitted in 2020 to 2024 were single-family: 62%.",
+  );
+  assert.equal(
+    builtTitle({ end: 2024, sf: 400, u24: 100, u5: 500 }),
+    "The largest share of homes permitted in 2020 to 2024 was in buildings of 5 or more units: 50%.",
+  );
+  // 50.4% rounds to 50%, which is not "most".
+  assert.equal(
+    builtTitle({ end: 2024, sf: 400, u24: 92, u5: 508 }),
+    "The largest share of homes permitted in 2020 to 2024 was in buildings of 5 or more units: 51%.".replace("The largest share of", "Most").replace("was in", "were in"),
+  );
+  assert.match(builtTitle({ end: 2024, sf: 400, u24: 100, u5: 504 }), /^The largest share/);
+  // Fewer than five years with figures: the span names the years there are.
+  assert.equal(
+    builtTitle({ end: 2025, sf: 2, u24: 0, u5: 1, from: 2023 }),
+    "Most homes permitted in 2023 to 2025 were single-family: 67%.",
+  );
+  assert.equal(
+    builtTitle({ end: 2024, sf: 0, u24: 0, u5: 0 }),
+    "No homes were permitted in 2020 to 2024.",
+  );
+});
+
+test("rankTitle and membersTitle", () => {
+  assert.equal(
+    rankTitle({ name: "Travis County", rank: 312, of: 3142, kind: "county" }),
+    "Travis County ranks 312th of 3,142 counties by gap per 1,000, counting from the furthest ahead.",
+  );
+  assert.match(rankTitle({ name: "Travis County", rank: 1447, of: 3142, kind: "county" }), /ranks 1,447th of 3,142/);
+  assert.equal(
+    membersTitle({ behind: 3, of: 5 }),
+    "3 of the 5 counties in this metro permitted fewer homes than their growth called for.",
+  );
+  assert.equal(membersTitle({ behind: 0, of: 2 }), "None of the 2 counties in this metro permitted fewer homes than their growth called for.");
+  assert.equal(membersTitle({ behind: 4, of: 4 }), "All 4 counties in this metro permitted fewer homes than their growth called for.");
+  assert.equal(membersTitle({ behind: 1, of: 1 }), "The metro's one county permitted fewer homes than its growth called for.");
+  assert.equal(membersTitle({ behind: 0, of: 1 }), "The metro's one county permitted at least as many homes as its growth called for.");
 });

@@ -1628,3 +1628,175 @@ svg text {
 .table-place:hover {
   text-decoration-color: currentColor;
 }
+
+/* ---------- Place detail ---------- */
+
+.detail-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3) var(--space-5);
+}
+
+.detail-kicker {
+  margin: 0;
+  font-family: var(--sans);
+  font-size: var(--step--2);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+}
+
+.detail-name {
+  margin: var(--space-1) 0 0;
+  font-family: var(--serif);
+  font-size: var(--step-3);
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+
+/* Focus moves here when a place opens; it is not a control. */
+.detail-name:focus {
+  outline: none;
+}
+
+.detail-text {
+  max-width: var(--measure);
+  margin: var(--space-4) 0 var(--space-5);
+}
+
+.detail-headline {
+  margin: 0 0 var(--space-3);
+  font-family: var(--serif);
+  font-size: var(--step-1);
+  line-height: 1.35;
+  text-wrap: pretty;
+}
+
+.detail-rank {
+  margin: 0 0 var(--space-2);
+  font-family: var(--serif);
+  font-size: var(--step-0);
+  line-height: 1.45;
+  color: var(--ink-muted);
+}
+
+.detail-figures {
+  margin-bottom: 0;
+}
+
+.detail-figures-source {
+  margin-bottom: var(--space-5);
+  border-top: 0;
+}
+
+.detail-parent {
+  font-family: var(--sans);
+  font-size: var(--step--1);
+  margin: 0 0 var(--space-6);
+}
+
+.detail-exhibit {
+  margin: 0 0 var(--space-6);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--ink);
+}
+
+.detail-exhibit[hidden],
+.detail-figures[hidden],
+.detail-figures-source[hidden] {
+  display: none;
+}
+
+.chart-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-4);
+  margin: 0 0 var(--space-3);
+  padding: 0;
+  list-style: none;
+  font-family: var(--sans);
+  font-size: var(--step--2);
+  color: var(--ink-muted);
+}
+
+.chart-key:empty {
+  display: none;
+}
+
+.chart-key li {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.key-swatch {
+  display: inline-block;
+  width: 0.75rem;
+  height: 0.75rem;
+}
+
+.key-swatch.behind { background: var(--behind); opacity: 0.45; }
+.key-swatch.ahead { background: var(--ahead); opacity: 0.45; }
+.key-swatch.built-sf { background: var(--rate-4); }
+.key-swatch.built-u24 { background: var(--rate-2); }
+.key-swatch.built-u5 { background: var(--rate-1); }
+
+/* Permits against need */
+.chart .need-crash { fill: var(--rule); opacity: 0.45; }
+.chart .need-area.behind { fill: var(--behind); opacity: 0.35; }
+.chart .need-area.ahead { fill: var(--ahead); opacity: 0.35; }
+.chart .need-line { fill: none; stroke-width: 2; stroke-linejoin: round; }
+.chart .need-line.p { stroke: var(--ink); }
+.chart .need-line.n { stroke: var(--ink-muted); stroke-dasharray: 5 3; }
+.chart .need-zero { stroke: var(--ink-muted); }
+.chart .need-marker { stroke: var(--ink); stroke-width: 1; stroke-dasharray: 2 2; }
+.chart .need-dot { stroke: var(--paper); stroke-width: 1.5; }
+.chart .need-dot.p { fill: var(--ink); }
+.chart .need-dot.n { fill: var(--ink-muted); }
+
+/* What got built */
+.chart .built-window { fill: var(--rule); opacity: 0.4; }
+.chart .built-bar.sf { fill: var(--rate-4); }
+.chart .built-bar.u24 { fill: var(--rate-2); }
+.chart .built-bar.u5 { fill: var(--rate-1); }
+.chart .year:not(.in-window) { opacity: 0.4; }
+
+/* Where it ranks */
+.chart .rank-dots { fill: var(--ink-faint); opacity: 0.55; }
+.chart .rank-zero { stroke: var(--ink-muted); stroke-dasharray: 2 2; }
+.chart .rank-subject { fill: var(--ink); stroke: var(--paper); stroke-width: 1.5; }
+.chart .rank-subject-rule { stroke: var(--ink); stroke-width: 1; }
+
+/* A metro's counties */
+/* Relative, so the hidden caption stays inside the scroll box. */
+.members-host {
+  position: relative;
+  margin-bottom: 0;
+}
+
+.members-table tbody th {
+  font-weight: 400;
+}
+
+.members-table td.num,
+.members-table th.num {
+  white-space: nowrap;
+}
+
+.members-table .members-bar-col {
+  width: 28%;
+  min-width: 6rem;
+  vertical-align: middle;
+}
+
+@media (max-width: 47.99rem) {
+  .detail-back {
+    width: 100%;
+    justify-content: center;
+  }
+}
