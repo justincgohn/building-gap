@@ -170,27 +170,48 @@ def _common(dicts: list[dict]) -> set:
     return keys
 
 
-def aggregate_metro(counties: list[str], data: dict[str, dict]) -> dict[str, dict[Year, float]]:
+def aggregate_metro(
+    counties: list[str], data: dict[str, dict], require_all: bool = True
+) -> dict[str, dict[Year, float]]:
     """A metro's yearly inputs from its counties' place_inputs.
 
     Permits, population and households are summed. Household size is the
     household-weighted average of the county sizes. A year is kept only where
     every county has it, so one county that is not available makes the metro
     not available for that year.
+
+    With require_all=False a year sums whichever entries have it. The build
+    uses this for the nation, whose total must never drop a year because one
+    county is not on 2023 lines.
     """
+    missing = [c for c in counties if c not in data]
+    if missing:
+        raise ValueError(f"metro county {missing[0]} has no inputs")
     rows = [data[c] for c in counties]
+    pick = _common if require_all else _any
     out: dict[str, dict[Year, float]] = {}
     for key in ("permits", "pop", "households"):
         series = [r.get(key, {}) for r in rows]
-        out[key] = {y: sum(s[y] for s in series) for y in sorted(_common(series))}
-    sizes = [r.get("hh_size", {}) for r in rows]
-    homes = [r.get("households", {}) for r in rows]
+        out[key] = {y: sum(s[y] for s in series if y in s) for y in sorted(pick(series))}
     out["hh_size"] = {}
-    for y in sorted(_common(sizes + homes)):
-        total = sum(h[y] for h in homes)
+    pairs = [(r.get("hh_size", {}), r.get("households", {})) for r in rows]
+    years = _common([d for pair in pairs for d in pair]) if require_all else _any([s for s, _ in pairs])
+    for y in sorted(years):
+        have = [(s[y], h[y]) for s, h in pairs if y in s and y in h]
+        total = sum(h for _, h in have)
         if total > 0:
-            out["hh_size"][y] = sum(s[y] * h[y] for s, h in zip(sizes, homes)) / total
+            out["hh_size"][y] = sum(s * h for s, h in have) / total
+    if not require_all:
+        out["households"] = {y: sum(h[y] for s, h in pairs if y in s and y in h)
+                             for y in out["hh_size"]}
     return out
+
+
+def _any(dicts: list[dict]) -> set:
+    keys: set = set()
+    for d in dicts:
+        keys |= set(d)
+    return keys
 
 
 def _clean(values: Iterable[float | None]) -> list[float]:

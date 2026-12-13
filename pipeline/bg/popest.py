@@ -57,37 +57,44 @@ def _fips(row: dict) -> str | None:
     return row["STATE"].zfill(2) + row["COUNTY"].zfill(3)
 
 
-def _add(out: Series, fips: str, year: int, pop: int) -> None:
-    """Add to a 2023 place. Several source rows can land on one place."""
+def _add(out: Series, fips: str, year: int, pop: int, unplaced: dict[int, int] | None = None) -> None:
+    """Add to a 2023 place. Several source rows can land on one place.
+
+    A row of an old area with no 2023 place (geography.UNPLACED) goes to
+    `unplaced` when given, for the national total.
+    """
     new = geography.to_2023(fips, year)
-    if new is not None:
+    if new is None:
+        if unplaced is not None and fips in geography.UNPLACED:
+            unplaced[year] = unplaced.get(year, 0) + pop
+    else:
         out.setdefault(new, {})
         out[new][year] = out[new].get(year, 0) + pop
 
 
-def parse_2000s(text: str) -> Series:
+def parse_2000s(text: str, unplaced: dict[int, int] | None = None) -> Series:
     out: Series = {}
     for row in _rows(text):
         fips = _fips(row)
         if fips is None:
             continue
         for year in range(2000, 2010):
-            _add(out, fips, year, int(row[f"POPESTIMATE{year}"]))
+            _add(out, fips, year, int(row[f"POPESTIMATE{year}"]), unplaced)
     return out
 
 
-def parse_2010s(text: str) -> Series:
+def parse_2010s(text: str, unplaced: dict[int, int] | None = None) -> Series:
     out: Series = {}
     for row in _rows(text):
         fips = _fips(row)
         code = int(row["YEAR"])
         if fips is None or not 2 <= code <= 11:
             continue
-        _add(out, fips, 2008 + code, int(row["POPESTIMATE"]))
+        _add(out, fips, 2008 + code, int(row["POPESTIMATE"]), unplaced)
     return out
 
 
-def parse_2020s(text: str) -> Series:
+def parse_2020s(text: str, unplaced: dict[int, int] | None = None) -> Series:
     out: Series = {}
     for row in _rows(text):
         fips = _fips(row)
@@ -96,7 +103,17 @@ def parse_2020s(text: str) -> Series:
         for col in row:
             m = re.fullmatch(r"POPESTIMATE(\d{4})", col)
             if m and int(m.group(1)) >= 2020:
-                _add(out, fips, int(m.group(1)), int(row[col]))
+                _add(out, fips, int(m.group(1)), int(row[col]), unplaced)
+    return out
+
+
+def parse_names(text: str) -> dict[str, tuple[str, str]]:
+    """2023 FIPS -> (county name, state postal code), from the latest vintage file."""
+    out: dict[str, tuple[str, str]] = {}
+    for row in _rows(text):
+        fips = _fips(row)
+        if fips is not None and geography.to_2023(fips, 9999) == fips:
+            out[fips] = (row["CTYNAME"], geography.STATE_ABBR[fips[:2]])
     return out
 
 
@@ -225,6 +242,31 @@ def read_all() -> Series:
         parse_2020s(get(URL_2020S, "pop/co-est2025-alldata.csv")),
         ct=region_totals(read_towns()),
     )
+
+
+def _get(url: str, key: str) -> str:
+    return http.fetch(url, cache_key=key).decode("latin-1")
+
+
+def read_names() -> dict[str, tuple[str, str]]:
+    return parse_names(_get(URL_2020S, "pop/co-est2025-alldata.csv"))
+
+
+def read_unplaced() -> dict[int, int]:
+    """Year -> population of old areas with no 2023 place, for the national total.
+
+    Each year comes from the same series stitch() uses for it.
+    """
+    out: dict[int, int] = {}
+    for parse, url, key, lo, hi in (
+        (parse_2000s, URL_2000S, "pop/co-est00int-tot.csv", 2000, 2009),
+        (parse_2010s, URL_2010S, "pop/cc-est2020int-agesex-all.csv", 2010, 2019),
+        (parse_2020s, URL_2020S, "pop/co-est2025-alldata.csv", 2020, 9999),
+    ):
+        aside: dict[int, int] = {}
+        parse(_get(url, key), unplaced=aside)
+        out.update({y: v for y, v in aside.items() if lo <= y <= hi})
+    return out
 
 
 def read_towns() -> Towns:

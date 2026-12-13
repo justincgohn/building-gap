@@ -161,7 +161,7 @@ def test_class_cuts_are_symmetric_whole_numbers():
     assert cuts[0] < cuts[1] < 0 < cuts[2] < cuts[3]
 
 
-def test_class_cuts_put_about_15_percent_outside_on_each_side_combined():
+def test_class_cuts_put_about_30_percent_in_the_well_classes_combined():
     values = [float(v) for v in range(-100, 100)]
     cuts = measure.class_cuts(values)
     outer = sum(1 for v in values if v < cuts[0] or v > cuts[3]) / len(values)
@@ -180,3 +180,44 @@ def test_rate_breaks_are_ascending_whole_numbers():
     assert all(float(b).is_integer() for b in breaks)
     assert breaks == sorted(set(breaks))
     assert breaks[0] > 0
+
+
+def test_class_cuts_skewed_distribution_keeps_outer_above_inner():
+    # Every |gap| is 12, so the 20th and 70th percentiles are both 12. The
+    # outer cut rounds to 10, which is not above the inner cut, so it moves up
+    # to the next multiple of 5.
+    values = [12.0] * 50 + [-12.0] * 50
+    assert measure.class_cuts(values) == [-15, -12, 12, 15]
+
+
+def test_rate_breaks_with_heavy_ties_stay_strictly_ascending():
+    # 80 places with no permits: the first three quintiles are all 0.
+    values = [0.0] * 80 + [float(v) for v in range(1, 21)]
+    assert measure.rate_breaks(values) == [1, 2, 3, 4]
+
+
+def test_aggregate_metro_names_a_county_with_no_inputs():
+    data = {"48453": {"permits": {2024: 1}, "pop": {2024: 1}, "hh_size": {2024: 2.0}, "households": {2024: 1}}}
+    with pytest.raises(ValueError, match="48491"):
+        measure.aggregate_metro(["48453", "48491"], data)
+
+
+def test_aggregate_metro_partial_sums_what_each_county_has():
+    # The nation: a year counts every county that has it.
+    data = {
+        "A": {"permits": {2003: 10, 2004: 10}, "pop": {2003: 100, 2004: 110},
+              "hh_size": {2004: 2.0}, "households": {2004: 50}},
+        "B": {"permits": {2004: 5}, "pop": {2004: 40}, "hh_size": {2004: 4.0}, "households": {2004: 10}},
+        "rest": {"permits": {2003: 1}, "pop": {2003: 7}},
+    }
+    m = measure.aggregate_metro(["A", "B", "rest"], data, require_all=False)
+    assert m["permits"] == {2003: 11, 2004: 15}
+    assert m["pop"] == {2003: 107, 2004: 150}
+    assert m["households"] == {2004: 60}
+    assert m["hh_size"][2004] == pytest.approx((2.0 * 50 + 4.0 * 10) / 60)
+
+
+def test_measure_cases_about_states_rounding_and_boundaries():
+    about = CASES["about"]
+    assert "half away from zero" in about
+    assert "About even" in about and "lower break" in about

@@ -77,3 +77,16 @@ def test_cases_have_required_fields():
 def test_connecticut_regions_start_in_the_normal_first_window():
     for fips in ("09110", "09190"):
         assert geography.first_end_year(fips) == 2005
+
+
+def test_unplaced_lists_old_areas_split_without_successor():
+    # Old Alaska areas the permit and population files report on old lines.
+    assert geography.UNPLACED == frozenset({"02201", "02232", "02280", "02261"})
+    # Broomfield's parents persist, Connecticut counties are rebuilt from towns.
+    assert "08013" not in geography.UNPLACED
+    assert not set(geography.CT_COUNTIES) & geography.UNPLACED
+
+
+def test_state_abbreviations_cover_every_state():
+    assert set(geography.STATE_ABBR) == set(geography.STATES)
+    assert geography.STATE_ABBR["48"] == "TX" and geography.STATE_ABBR["11"] == "DC"

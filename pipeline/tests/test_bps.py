@@ -88,3 +88,22 @@ def test_read_year_2023_uses_the_county_file_regions_only(monkeypatch):
     monkeypatch.setattr(bps.ctregions, "read_permits", boom)
     monkeypatch.setattr(http, "fetch", lambda url, cache_key=None, **kw: co)
     assert "09110" in bps.read_year(2023)
+
+
+def test_bps_keeps_unplaced_old_area_rows_aside():
+    # Prince of Wales-Outer Ketchikan (02201) has no 2023 place; its permits
+    # still belong in the national total.
+    text = (FIX / "bps_2012_sample.txt").read_text()
+    aside: dict = {}
+    out = bps.parse(text, 2012, unplaced=aside)
+    assert "02201" not in out
+    line = next(l for l in text.splitlines() if l.startswith("2012,02,201,"))
+    cols = line.split(",")
+    assert aside == {"sf": int(cols[7]), "u2": int(cols[10]), "u34": int(cols[13]), "u5": int(cols[16])}
+
+
+def test_bps_unplaced_ignores_balance_rows():
+    text = "2012,02,000,4,9,Alaska Balance of State," + ",".join(["5"] * 24) + "\n"
+    aside: dict = {}
+    bps.parse(text, 2012, unplaced=aside)
+    assert aside == {}

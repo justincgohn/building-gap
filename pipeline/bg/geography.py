@@ -18,6 +18,16 @@ STATES = frozenset(
     f"{n:02d}" for n in (*range(1, 3), *range(4, 7), *range(8, 14), *range(15, 43), *range(44, 52), *range(53, 57))
 )
 
+STATE_ABBR = {
+    "01": "AL", "02": "AK", "04": "AZ", "05": "AR", "06": "CA", "08": "CO", "09": "CT", "10": "DE",
+    "11": "DC", "12": "FL", "13": "GA", "15": "HI", "16": "ID", "17": "IL", "18": "IN", "19": "IA",
+    "20": "KS", "21": "KY", "22": "LA", "23": "ME", "24": "MD", "25": "MA", "26": "MI", "27": "MN",
+    "28": "MS", "29": "MO", "30": "MT", "31": "NE", "32": "NV", "33": "NH", "34": "NJ", "35": "NM",
+    "36": "NY", "37": "NC", "38": "ND", "39": "OH", "40": "OK", "41": "OR", "42": "PA", "44": "RI",
+    "45": "SC", "46": "SD", "47": "TN", "48": "TX", "49": "UT", "50": "VT", "51": "VA", "53": "WA",
+    "54": "WV", "55": "WI", "56": "WY",
+}
+
 CT_COUNTIES = ("09001", "09003", "09005", "09007", "09009", "09011", "09013", "09015")
 CT_REGIONS = ("09110", "09120", "09130", "09140", "09150", "09160", "09170", "09180", "09190")
 
@@ -81,6 +91,9 @@ CASES: list[dict] = [
 
 _RENAME_OR_MERGE = {c["old"]: c["new"] for c in CASES if c["kind"] in ("merge", "rename")}
 _NO_SUCCESSOR = {c["old"] for c in CASES if c["old"] and c["kind"] in ("split", "replace") and not c["old_persists"]}
+# Old codes split into areas the source files do not report before the split.
+# Their rows have no 2023 place, but they are still part of the national total.
+UNPLACED = frozenset(c["old"] for c in CASES if c["kind"] == "split" and not c["old_persists"])
 _FIRST_YEAR: dict[str, int] = {}
 for _c in CASES:
     if _c["kind"] in ("split", "replace"):

@@ -1,5 +1,5 @@
 {
-  "about": "Hand-computed cases for pipeline/bg/measure.py and site/js/measure.js. Year keys are strings. null means not available. Compare floats to 1e-9.",
+  "about": "Hand-computed cases for pipeline/bg/measure.py and site/js/measure.js. Year keys are strings. null means not available. Compare floats to 1e-9. Homes needed is population change divided by household size, rounded half away from zero (2.5 gives 3, -2.5 gives -3). Gap classes: Well behind is below c1, Behind is from c1 up to but not including c2, About even is the closed band from c2 to c3, Ahead is above c3 up to and including c4, Well ahead is above c4. Rate classes include their lower break: a value equal to a break is in the class above it.",
   "cuts": [-20, -5, 5, 20],
   "rate_breaks": [10, 20, 40, 60],
   "class_labels": ["Well behind", "Behind", "About even", "Ahead", "Well ahead"],

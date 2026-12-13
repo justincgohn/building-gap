@@ -21,17 +21,25 @@ URL = "https://www2.census.gov/econ/bps/County/co{year}a.txt"
 _UNIT_COLS = {"sf": 7, "u2": 10, "u34": 13, "u5": 16}
 
 
-def parse(text: str, year: int) -> dict[str, dict[str, int]]:
-    """Parse one file's text into 2023 FIPS -> {sf, u2, u34, u5} units."""
+def parse(text: str, year: int, unplaced: dict[str, int] | None = None) -> dict[str, dict[str, int]]:
+    """Parse one file's text into 2023 FIPS -> {sf, u2, u34, u5} units.
+
+    Give `unplaced` to collect the units of old areas with no 2023 place
+    (geography.UNPLACED) into it. They count toward the national total only.
+    """
     out: dict[str, dict[str, int]] = {}
     for line in text.splitlines():
         cols = line.split(",")
         if len(cols) < 18 or not (cols[0].strip().isdigit() and len(cols[0].strip()) == 4):
             continue  # header lines, blank lines
-        fips = geography.to_2023(cols[1].strip() + cols[2].strip(), year)
-        if fips is None:
-            continue
+        raw = cols[1].strip() + cols[2].strip()
+        fips = geography.to_2023(raw, year)
         units = {key: int(cols[i]) for key, i in _UNIT_COLS.items()}
+        if fips is None:
+            if unplaced is not None and raw in geography.UNPLACED:
+                for key, value in units.items():
+                    unplaced[key] = unplaced.get(key, 0) + value
+            continue
         if fips in out:  # a merged county: add the old place to the new one
             for key in units:
                 out[fips][key] += units[key]
@@ -40,9 +48,19 @@ def parse(text: str, year: int) -> dict[str, dict[str, int]]:
     return out
 
 
+def _text(year: int) -> str:
+    return http.fetch(URL.format(year=year), cache_key=f"bps/co{year}a.txt").decode("latin-1")
+
+
+def read_unplaced(year: int) -> dict[str, int]:
+    """Units of old areas with no 2023 place, for the national total."""
+    aside: dict[str, int] = {}
+    parse(_text(year), year, unplaced=aside)
+    return aside
+
+
 def read_year(year: int) -> dict[str, dict[str, int]]:
-    body = http.fetch(URL.format(year=year), cache_key=f"bps/co{year}a.txt")
-    out = parse(body.decode("latin-1"), year)
+    out = parse(_text(year), year)
     if year < geography.CT_REGION_FROM:
         # The county file has Connecticut's old counties, which parse() drops.
         # The planning regions are summed from the town rows in the place file.

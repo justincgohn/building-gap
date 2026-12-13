@@ -217,3 +217,26 @@ def test_scaling_keeps_each_region_share_close_to_the_town_sums():
         raw = sum(towns[region][2015].values())
         new = sum(scaled[region][2015].values())
         assert abs(new / raw - 1) < 0.03
+
+
+def test_parse_2000s_keeps_unplaced_rows_aside():
+    # Valdez-Cordova (02261) has no 2023 place; the nation still counts it.
+    text = _texts()[0]
+    row = next(r for r in text.splitlines() if ",Valdez-Cordova" in r).split(",")
+    aside: dict = {}
+    s00 = popest.parse_2000s(text, unplaced=aside)
+    assert "02261" not in s00
+    assert aside[2000] == int(row[7])
+    assert sorted(aside) == list(range(2000, 2010))
+
+
+def test_parse_names_reads_county_and_state():
+    names = popest.parse_names(_texts()[2])
+    assert names["01001"] == ("Autauga County", "AL")
+    assert "01000" not in names
+
+
+def test_parse_names_keeps_latin1_names():
+    text = ("SUMLEV,STATE,COUNTY,STNAME,CTYNAME,POPESTIMATE2025\n"
+            "050,35,013,New Mexico,Doña Ana County,1\n")
+    assert popest.parse_names(text)["35013"] == ("Doña Ana County", "NM")
