@@ -183,6 +183,25 @@ main > .cite-box {
   display: none !important;
 }
 
+/* The open/close summary and the sort arrows are controls, not data. The
+   table prints at full length. */
+.all-metros-summary,
+.sort-mark {
+  display: none !important;
+}
+
+.metro-table-host {
+  max-height: none;
+  overflow: visible;
+}
+
+/* Key figures on the printed page: three across. Six fill two rows, seven
+   put homes permitted alone on top (from base.css), and five use two
+   columns under that top figure. */
+.detail-figures[data-count="5"] {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
 /* A printed detail is the detail alone: the national lede, the county map
    and the ranked lists drop out, so the place's own exhibits start page one. */
 main:has(#detail:not([hidden])) > .lede,

@@ -242,7 +242,9 @@ function writeFigures(state, ctx, f) {
   const { place, key } = state;
   const { windows, places, end, meta } = ctx;
   const r = f.off ? null : rank(key, rankValuesFor(windows, places, end, place.kind));
-  return figureItems(f, { end, cuts: meta.classes.gap, r }).map((i) => figure(i.label, i.value, i.note));
+  // The rank breaks only after its ordinal: "1,447th" over "of 3,142".
+  return figureItems(f, { end, cuts: meta.classes.gap, r })
+    .map((i) => figure(i.label, i.value.replace(/ of /, " of\u00a0"), i.note));
 }
 
 function drawNeed(state, ctx, animate) {
@@ -376,7 +378,9 @@ function update(el, state, ctx, { animate = true, builtOnly = false } = {}) {
   }
   state.figs.hidden = f.off;
   state.figSource.hidden = f.off;
-  state.figs.replaceChildren(...(f.off ? [] : writeFigures(state, ctx, f)));
+  const items = f.off ? [] : writeFigures(state, ctx, f);
+  state.figs.dataset.count = String(items.length);
+  state.figs.replaceChildren(...items);
   drawNeed(state, ctx, animate);
   drawBuilt(state, ctx, animate);
   drawRank(state, ctx, f, animate);

@@ -1712,6 +1712,36 @@ svg text {
   margin-bottom: 0;
 }
 
+/* The key figures come in 5, 6 or 7. Every row is full. Wide screens put
+   5 or 6 in one row, and 7 as 4 over 3. Narrower screens use two columns,
+   and an odd count puts the first figure (homes permitted) alone across the
+   top, so no figure sits alone at the bottom. */
+@media (min-width: 60rem) {
+  .detail-figures {
+    display: flex;
+    flex-wrap: wrap;
+  }
+
+  .detail-figures > .figure {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
+  .detail-figures[data-count="7"] > .figure {
+    flex-basis: calc(25% - var(--space-5));
+  }
+}
+
+@media (max-width: 59.99rem) {
+  .detail-figures {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .detail-figures:is([data-count="5"], [data-count="7"]) > .figure:first-child {
+    grid-column: 1 / -1;
+  }
+}
+
 .detail-figures-source {
   margin-bottom: var(--space-5);
   border-top: 0;
