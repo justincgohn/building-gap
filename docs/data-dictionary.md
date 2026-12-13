@@ -29,6 +29,8 @@ Homes needed counts two things. One is new people. The other is people already t
 
 If household size is missing for Y or for Y-5, homes needed is not available.
 
+Household size is one series (decision 0003). From 2009 on it is the ACS 5-year value, table B25010, dated to the last year of the estimate. The 2010 and 2020 Census values are not used in its place. Before 2009 the values run in a straight line from a 2000 point to ACS 2009. The 2000 point is the Census 2000 size scaled to the ACS level: Census 2000 size times (ACS 2010 size divided by Census 2010 size).
+
 For a metro, population and permits are summed over its counties. Household size is the average of the county sizes, weighted by households, worked out separately for Y and for Y-5. Homes needed is then figured once for the metro. It is not the sum of the county figures.
 
 The nation is figured the same way as a metro, over every county.
@@ -199,8 +201,8 @@ The metro need is figured once from the metro totals. It is not the sum of the f
 
 ### The nation
 
-For the window ending 2024: population 330,226,227 in 2019 and 340,003,797 in 2024. Household size, weighted by households, 2.6219 in 2019 and 2.5284 in 2024. Homes needed: 134,476,519 - 125,950,495 = 8,526,023. Permitted 7,865,881. Gap -660,142, or -1.9 per 1,000 residents. Class: About even.
+For the window ending 2024: population 330,226,227 in 2019 and 340,003,797 in 2024. Household size, weighted by households, 2.6219 in 2019 and 2.5284 in 2024. Homes needed: 134,476,519 - 125,950,033 = 8,526,485. Permitted 7,865,881. Gap -660,604, or -1.9 per 1,000 residents. Class: About even.
 
-For the window ending 2025: population 331,578,104 in 2020 and 341,784,857 in 2025. Household size 2.5486 in 2020 (the 2020 Census) and 2.5284 in 2025 (the ACS 2024 value carried forward). Homes needed: 135,180,954 - 130,102,125 = 5,078,829. Permitted 7,824,119. Gap 2,745,290, or 8.0 per 1,000 residents. Class: Ahead.
+For the window ending 2025: population 331,578,104 in 2020 and 341,784,857 in 2025. Household size 2.6032 in 2020 (ACS 2020) and 2.5284 in 2025 (the ACS 2024 value carried forward). Homes needed: 135,180,954 - 127,371,655 = 7,809,300. Permitted 7,824,119. Gap 14,819, or 0.0 per 1,000 residents. Class: About even.
 
-The two windows differ mostly because of where household size comes from. The 2020 Census measured a smaller household size than the ACS did for 2019 and 2021. A window that starts on 2019 sees a large fall to 2024. A window that starts on the 2020 Census point sees a small one. Decision 0003 describes the household size method.
+Household size comes from the ACS alone from 2009 on, so the 2020 point is the ACS value, not the 2020 Census. Decision 0003 describes the method and why.

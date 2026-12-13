@@ -57,7 +57,7 @@ How they were chosen:
 - So the cuts come from the size of the gap, ignoring its sign. The outer cut is the 70th percentile of the size (22.6), rounded to the nearest 5. That aims for about 30% in the two Well classes taken together, 15% a side. The result is 26.6%: 14.7% Well ahead and 11.9% Well behind.
 - The inner cut is the 20th percentile of the size (4.6), rounded to a whole number. A gap of 5 per 1,000 over five years is one home per 1,000 residents a year. That is small next to what the measure leaves out (demolitions, vacancy, the lag from permit to completion). Calling such a place ahead or behind would claim more than the data shows. So places within 5 either way are About even. That is about a fifth of counties.
 - Exactly 5 or -5 is About even. Exactly 25 is Ahead and exactly -25 is Behind.
-- The cuts are fixed for every year. The same cuts give 23.3% About even in the window ending 2010 and 21.8% in the one ending 2024.
+- The cuts are fixed for every year. The same cuts give 23.6% About even in the window ending 2010 and 21.8% in the one ending 2024.
 
 ### Rate-view breaks
 
@@ -80,4 +80,4 @@ The measure ignores demolitions, vacancy, the lag between permit and completion,
 - A reader gets an answer to "enough for its growth?" and not only "how busy?".
 - Real need is higher than shown everywhere, because demolitions and obsolescence are not counted.
 - The figures depend on household size estimates at both ends of the window (decision 0003). Small changes in household size move homes needed a lot, because they apply to the whole population. In a small county the ACS figure carries wide survey error.
-- Census years (2010, 2020) use the decennial count, which sits below the nearby ACS values. A window that starts or ends on a Census year can read differently from its neighbors for that reason alone. The nation reads -1.9 per 1,000 for the window ending 2024 and 8.0 for the window ending 2025, mostly because the 2025 window starts on the 2020 Census point.
+- Household size comes from one series, the ACS, from 2009 on (decision 0003). So a window that starts or ends on a Census year does not jump. With the earlier mixed series the nation read -1.9 per 1,000 for the window ending 2024 and +8.0 for 2025. With one series it reads -1.9 and 0.0. The class cuts did not change: the 2024 window uses ACS 2019 and ACS 2024 under both methods.
